@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: suyash-6tf-dashboard
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python -B serve.py
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        sync: false

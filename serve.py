@@ -2,6 +2,7 @@
 import argparse
 import getpass
 import json
+import os
 from http.cookies import SimpleCookie, CookieError
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -73,6 +74,8 @@ class ProtectedHandler(Handler):
         return {"read_only": True, **{key: result[key] for key in ("signals", "session", "etf_names", "favourites")}}
 
     def do_GET(self):
+        if self.path == "/healthz":
+            return self.send_content(200, b"ok", "text/plain")
         if not self.local_host():
             return
         if self.path in self.public_assets or self.path == "/login":
@@ -159,7 +162,16 @@ def main():
     parser.add_argument("--origin", help="Exact HTTPS public origin for a named tunnel")
     parser.add_argument("--create-admin", metavar="USERNAME")
     args = parser.parse_args()
-    accounts = Accounts(args.state_dir)
+    dsn = os.environ.get("DATABASE_URL")
+    render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+    if render_host and not dsn:
+        parser.error("DATABASE_URL must point to the persistent database.")
+    if dsn:
+        from postgres_store import HostedAccounts, HostedDashboard, initialize
+        initialize(dsn)
+        accounts = HostedAccounts(dsn)
+    else:
+        accounts = Accounts(args.state_dir)
     if args.create_admin:
         if any(user["role"] == "admin" for user in accounts.list()):
             parser.error("An administrator already exists.")
@@ -170,13 +182,16 @@ def main():
         return
     if not any(user["role"] == "admin" for user in accounts.list()):
         parser.error("Create an administrator before launching.")
-    origin = urlsplit(args.origin or f"http://127.0.0.1:{args.port}")
+    public_origin = args.origin or (f"https://{render_host}" if render_host else None)
+    origin = urlsplit(public_origin or f"http://127.0.0.1:{args.port}")
     if (not origin.hostname or origin.path or origin.query or origin.fragment or origin.username
-            or origin.scheme not in {"http", "https"} or (args.origin and origin.scheme != "https")):
+            or origin.scheme not in {"http", "https"} or (public_origin and origin.scheme != "https")):
         parser.error("Use an HTTPS origin such as https://etf.example.com with no trailing slash.")
-    ProtectedHandler.dashboard = Dashboard(args.state_dir)
+    ProtectedHandler.dashboard = HostedDashboard(args.state_dir, dsn) if dsn else Dashboard(args.state_dir)
     ProtectedHandler.calendar = Calendar(args.state_dir / "nse-cm-calendar.json")
-    with ThreadingHTTPServer(("127.0.0.1", args.port), ProtectedHandler) as server:
+    bind = "0.0.0.0" if render_host else "127.0.0.1"
+    port = int(os.environ.get("PORT", args.port)) if render_host else args.port
+    with ThreadingHTTPServer((bind, port), ProtectedHandler) as server:
         server.origin = origin
         server.accounts = accounts
         server.clock = now_ist

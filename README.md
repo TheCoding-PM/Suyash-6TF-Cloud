@@ -30,3 +30,9 @@ The original dashboard module and LaunchAgent installer are for private loopback
 ```sh
 python3 -B -m unittest
 ```
+
+## Render with Neon
+
+This deployment runs the authenticated Python service on Render Free and saves all mutable data to Neon Postgres over TLS. The Blueprint in `render.yaml` configures the service. Use a dedicated Neon database and keep its connection string in Render's secret `DATABASE_URL` environment variable.
+
+Before deploying, install `requirements.txt` and run `python3 -B migrate_to_neon.py` from a trusted terminal. The migration reads the local state and accounts, refuses a destination containing different data, and verifies that the stored rows match the source. Dashboard history, configuration, audit history, ledger fills, and account password verifiers are copied. Active login sessions are left behind, so users sign in again. Keep the local files as a backup and stop editing the local dashboard while switching to the hosted service.

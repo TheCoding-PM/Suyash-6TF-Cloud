@@ -10,6 +10,18 @@ from contextlib import contextmanager
 
 class Accounts:
     lifetime = 8 * 60 * 60
+    placeholder = "?"
+    failure_id = "rowid"
+    duplicate_error = sqlite3.IntegrityError
+
+    def execute(self, db, sql, values=()):
+        return db.execute(sql.replace("?", self.placeholder), values)
+
+    def reserve_attempt(self, db, now):
+        return db.execute("INSERT INTO failures VALUES (?)", (now,)).lastrowid
+
+    def lock_attempts(self, db):
+        db.execute("BEGIN IMMEDIATE")
 
     def __init__(self, folder):
         folder.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -56,9 +68,9 @@ class Accounts:
         password_hash = self.hash_password(password, salt)
         try:
             with self.db() as db:
-                db.execute("INSERT INTO users VALUES (?, ?, ?, ?, 1)",
+                self.execute(db, "INSERT INTO users VALUES (?, ?, ?, ?, 1)",
                            (name, salt, password_hash, "admin" if admin else "member"))
-        except sqlite3.IntegrityError as error:
+        except self.duplicate_error as error:
             raise ValueError("That username already exists.") from error
 
     def authenticate(self, name, password):
@@ -67,11 +79,12 @@ class Accounts:
         now = int(time.time())
         # Reserve a login attempt before hashing, including concurrent requests.
         with self.db() as db:
-            db.execute("DELETE FROM failures WHERE at < ?", (now - 300,))
-            if db.execute("SELECT count(*) FROM failures").fetchone()[0] >= 12:
+            self.lock_attempts(db)
+            self.execute(db, "DELETE FROM failures WHERE at < ?", (now - 300,))
+            if self.execute(db, "SELECT count(*) AS count FROM failures").fetchone()["count"] >= 12:
                 raise ValueError("Too many unsuccessful sign-in attempts. Try again in five minutes.")
-            attempt = db.execute("INSERT INTO failures VALUES (?)", (now,)).lastrowid
-            row = db.execute("SELECT salt, password FROM users WHERE name = ?", (name,)).fetchone()
+            attempt = self.reserve_attempt(db, now)
+            row = self.execute(db, "SELECT salt, password FROM users WHERE name = ?", (name,)).fetchone()
         calculated = self.hash_password(password, row["salt"] if row else bytes(16))
         if not row or not hmac.compare_digest(calculated, row["password"]):
             return None
@@ -85,24 +98,24 @@ class Accounts:
         now = int(time.time())
         token = secrets.token_urlsafe(32)
         with self.db() as db:
-            db.execute("DELETE FROM sessions WHERE expires <= ?", (now,))
-            db.execute("INSERT INTO sessions VALUES (?, ?, ?)", (self.token_hash(token), name, now + self.lifetime))
+            self.execute(db, "DELETE FROM sessions WHERE expires <= ?", (now,))
+            self.execute(db, "INSERT INTO sessions VALUES (?, ?, ?)", (self.token_hash(token), name, now + self.lifetime))
             if attempt is not None:
-                db.execute("DELETE FROM failures WHERE rowid = ?", (attempt,))
+                self.execute(db, f"DELETE FROM failures WHERE {self.failure_id} = ?", (attempt,))
         return token
 
     def session(self, token):
         if not token or len(token) > 128:
             return None
         with self.db() as db:
-            row = db.execute("""SELECT users.name, users.role, users.temporary FROM users JOIN sessions
+            row = self.execute(db, """SELECT users.name, users.role, users.temporary FROM users JOIN sessions
                 ON users.name = sessions.name WHERE token = ? AND expires > ?""",
                 (self.token_hash(token), int(time.time()))).fetchone()
         return dict(row) if row else None
 
     def logout(self, token):
         with self.db() as db:
-            db.execute("DELETE FROM sessions WHERE token = ?", (self.token_hash(token),))
+            self.execute(db, "DELETE FROM sessions WHERE token = ?", (self.token_hash(token),))
 
     def change_password(self, name, current, password):
         self.validate_password(current)
@@ -110,20 +123,20 @@ class Accounts:
         if current == password:
             raise ValueError("Choose a new password.")
         with self.db() as db:
-            row = db.execute("SELECT salt, password FROM users WHERE name = ?", (name,)).fetchone()
+            row = self.execute(db, "SELECT salt, password FROM users WHERE name = ?", (name,)).fetchone()
             if not row or not hmac.compare_digest(self.hash_password(current, row["salt"]), row["password"]):
                 raise ValueError("Current password is incorrect.")
             salt = secrets.token_bytes(16)
-            db.execute("UPDATE users SET salt = ?, password = ?, temporary = 0 WHERE name = ?",
+            self.execute(db, "UPDATE users SET salt = ?, password = ?, temporary = 0 WHERE name = ?",
                        (salt, self.hash_password(password, salt), name))
-            db.execute("DELETE FROM sessions WHERE name = ?", (name,))
+            self.execute(db, "DELETE FROM sessions WHERE name = ?", (name,))
         return self.issue(name)
 
     def list(self):
         with self.db() as db:
-            return [dict(row) for row in db.execute("SELECT name, role, temporary FROM users ORDER BY name")]
+            return [dict(row) for row in self.execute(db, "SELECT name, role, temporary FROM users ORDER BY name")]
 
     def remove_member(self, name):
         with self.db() as db:
-            if not db.execute("DELETE FROM users WHERE name = ? AND role = 'member'", (name,)).rowcount:
+            if not self.execute(db, "DELETE FROM users WHERE name = ? AND role = 'member'", (name,)).rowcount:
                 raise ValueError("No member account matches that username.")
