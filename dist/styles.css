@@ -272,6 +272,62 @@ nav { flex-wrap: wrap; }
   .universe-filters input[type="search"] { width: 100%; }
 }
 
+/* Keyboard navigation, table legibility, and compact mobile controls */
+.skip-link {
+  position: fixed;
+  inset: 8px auto auto 8px;
+  z-index: 10;
+  padding: 10px 14px;
+  border-radius: 7px;
+  background: var(--orange-ink);
+  color: #fff;
+  transform: translateY(-150%);
+}
+.skip-link:focus { transform: translateY(0); }
+.scroll:focus-visible { outline-offset: -3px; }
+.table-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 1px solid var(--border);
+  padding: 12px var(--panel-gutter);
+}
+.table-pager p { color: var(--subtle); font-size: .9rem; }
+.table-tools button, .table-pager button, .action-row button { min-height: 36px; }
+td { font-variant-numeric: tabular-nums; }
+td .secondary-button + .secondary-button { margin-inline-start: 4px; }
+.etf-name { max-width: 17rem; overflow-wrap: anywhere; }
+#nav-status, #exit-status, #ledger-status { overflow-wrap: anywhere; }
+@media (max-width: 770px) {
+  .bar { gap: 8px 16px; }
+  .bar nav { order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto; padding: 3px; }
+  .bar nav a { flex: 0 0 auto; white-space: nowrap; }
+  th, td { padding-inline: 12px; }
+}
+@media (max-width: 500px) {
+  .table-tools label { min-width: 0; flex: 1 1 7.5rem; }
+  .table-tools input, .table-tools select { width: 100%; }
+  .table-tools button, .table-pager button, .action-row button { min-height: 42px; }
+  .universe-filters label { flex: 1 1 8rem; min-width: 0; }
+  .universe-filters select { width: 100%; }
+}
+
+.holding-cards { display: grid; gap: 14px; padding: 0 var(--panel-gutter) 18px; }
+.holding-card { min-width: 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.holding-card-header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; padding: 14px 16px 6px; }
+.holding-card-header p, .holding-card-facts dt { color: var(--subtle); font-size: .85rem; }
+.holding-card-facts { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin: 0; padding: 10px 16px 14px; }
+.holding-card-facts dd { margin: 4px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.holding-card details { border-top: 1px solid var(--border); }
+.holding-card details > summary { cursor: pointer; font-size: .9rem; font-weight: 650; padding: 10px 16px; }
+.gain-positive { color: #176047; }
+.gain-negative { color: #962b38; }
+@media (max-width: 690px) {
+  .holding-card-facts { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+
 .auth-main { max-width: 560px; margin-top: clamp(24px, 8vh, 88px); }
 .auth-panel { padding: clamp(20px, 5vw, 36px); }
 .auth-panel h1 { margin: 20px 0 10px; }

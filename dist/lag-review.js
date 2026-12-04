@@ -48,9 +48,10 @@ async function action(value, success) {
   if (busy) return;
   busy = true;
   form.querySelector('button').disabled = activate.disabled = true;
-  message.textContent = 'Working…';
+  message.classList.remove('error');
+  message.textContent = value.action === 'generate' ? 'Evaluating lag pairs…' : 'Activating reviewed pairs…';
   try { await request(value); message.textContent = success; }
-  catch (error) { message.textContent = error.message; }
+  catch (error) { message.classList.add('error'); message.textContent = error.message; }
   finally { busy = false; form.querySelector('button').disabled = activate.disabled = false; }
 }
 form.addEventListener('submit', event => {

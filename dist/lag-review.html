@@ -8,19 +8,19 @@
   <script src="/lag-review.js" defer></script>
   <script src="/table-tools.js" defer></script>
 </head>
-<body>
+<body><a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header"><div class="bar"><a href="/" class="brand"><span>6TF</span> Suyash Trading Desk</a><nav aria-label="Main navigation"><a href="/">Overview</a><a href="/universe">ETF Universe</a><a href="/lag-review" aria-current="page">Lag Review</a><a href="/history-backfill">History Backfill</a><a href="/ledger">Ledger</a><a href="/exit-strategy">Exit Strategy</a><a href="/account">Account</a></nav><span class="local">Local workspace</span></div></header>
-  <main>
+  <main id="main-content" tabindex="-1">
     <section class="intro"><div><h1>ETF lag review</h1><p>Generate ETF-specific lag pairs from saved daily prices. Only S+, S, and A pairs with at least 95% historical precision can vote.</p></div></section>
     <section class="panel">
       <div class="section-title"><div><h2>Six-month review</h2><p>Uses the last 12 months, with three months of indicator warmup, six months of entries, and three months for the final entries to reach their targets.</p></div></div>
       <form id="review-form" class="panel-form">
         <button type="submit">Generate preview</button></form>
-      <p id="active"></p><p id="status" role="status" aria-live="polite"></p>
+      <p id="active"></p><p id="status" class="message" role="status" aria-live="polite"></p>
     </section>
     <section class="panel" id="review-result" hidden>
       <div class="section-title"><div><h2>Candidate pairs</h2><p id="period"></p></div><button id="activate" type="button">Activate reviewed pairs</button></div>
-      <div class="scroll"><table data-filter-column="0" data-filter-label="ETF"><thead><tr><th>ETF</th><th>Entries</th><th>Prices through</th><th>Pairs active → proposed</th><th>Baseline hits / false</th><th>Active hits / false</th><th>Proposed hits / false</th></tr></thead><tbody id="results"></tbody></table></div>
+      <div class="scroll"><table data-filter-column="0" data-filter-label="ETF" data-table-name="Lag review results"><thead><tr><th scope="col">ETF</th><th scope="col">Entries</th><th scope="col">Prices through</th><th scope="col">Pairs active → proposed</th><th scope="col">Baseline hits / false</th><th scope="col">Active hits / false</th><th scope="col">Proposed hits / false</th></tr></thead><tbody id="results"></tbody></table></div>
     </section>
   </main>
 </body>

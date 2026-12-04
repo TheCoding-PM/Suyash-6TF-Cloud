@@ -2,7 +2,7 @@
 
 Use this inventory when an AI agent changes a page, moves a control, adds a column, or tests the dashboard. The column lists give the display order and browser table-body IDs. Keep the headings, rendered cells, empty-state column spans and filter indexes aligned.
 
-This describes the live local UI, including the latest desktop and mobile audit. The authenticated GitHub edition adds the account pages below. Check the target checkout before applying a change. The audited paging, NAV filter and keyboard helpers may be absent from an older build.
+This describes the live local UI, including the latest desktop and mobile audit. The authenticated GitHub edition adds the account pages below. Check the target checkout before applying a change. Older deployments can differ from the current checkout.
 
 ## Shared layout and behavior
 
@@ -19,14 +19,14 @@ Source: `dist/index.html`, `dist/app.js` and `dist/tradebook.js`. Shortcuts lead
 
 - **Metrics:** Latest market session with its data status, next-session BUY count, and portfolio value with invested amount and valuation date. Partial portfolio coverage is identified when applicable.
 - **Bhavcopy uploads:** Intended Trading date picker, one CSV/ZIP file input, and Upload Bhavcopy. The filename and in-file trading date must agree with the selected date. The receipt displays Last successful import, Imported session and Missing favourite rows. Failed validation shows an error near the form.
-- **Next-session BUYs:** Header shows the signal’s closing date and intended next session. **Sort BUYs** defaults to grade S+ → S → A, then lowest RSI, then earliest due date. **Largest NAV discount first** changes the display order only. It sorts by the signed percentage and leaves missing entries last. The table also has text search and Grade filtering.
+- **Next-session BUYs:** Header shows the signal’s closing date and intended next session. **Sort BUYs** defaults to grade S+ → S → A, then lowest RSI, then earliest estimated median due date with missing dates last, then ticker alphabetically. Rank precedes ETF and retains the canonical ranking if the display sort changes. The table opens with five rows and **Load 5 more** reveals another five. **Largest NAV discount first** changes the display order only. It sorts by the signed percentage and leaves missing entries last. The table also has text search and Grade filtering.
 - **Favourite ETFs:** Choose an ETF and click Add. Remove acts on that ETF’s row. Search and Signal filters apply to the table.
 - **Previous trades:** Upload the Zerodha Console Equity Tradebook CSV with Choose File and Upload Tradebook. The receipt reports added fills, duplicates and conflicts. The table supports text search and Side filtering.
 - **Portfolio ledger:** Manage ledger opens the full Ledger page. The Holding and fill history disclosure shows combined history and the total spent on Zerodha BUYs before charges. The compact table supports text search and Side filtering.
 
 | Table and body ID | Columns in order |
 |---|---|
-| Next-session BUYs · `passing-rows` | ETF, Signal, Close, SMA 50, RSI 14, Qualified pair triggers, NAV premium / discount, Indicative +6% target, Estimated due date |
+| Next-session BUYs · `passing-rows` | Rank, ETF, Signal, Close, SMA 50, RSI 14, Qualified pair triggers, NAV premium / discount, Indicative +6% target, Estimated due date |
 | Favourite ETFs · `signal-rows` | ETF, Signal, Close, SMA 50, RSI 14, Qualified pair triggers, Favourite |
 | Previous trades · `tradebook-rows` | Trade date, Symbol, Side, Quantity, Fill price (₹), Exchange, Order ID, Trade ID |
 | Holding and fill history · `fill-rows` | Date, Reference, Side, ETF, Price, Quantity, Trade value, Source |
@@ -75,6 +75,7 @@ Source: `dist/ledger.html` and `dist/ledger.js`. Upload Zerodha CSV links to the
 
 - **Metrics:** Invested in open holdings, Portfolio value with latest saved session date, Unrealized gain / loss. Valuation warnings identify earlier marks, missing closes, or sells with insufficient purchase history. Gross Zerodha BUYs before charges is displayed separately above Fill history.
 - **Fill history:** Search and Side filter display imported and manual records together in descending date order. Zerodha CSV rows show the order ID in Notes, leave unavailable charges blank, and have no manual edit or delete action.
+- **ETF holdings and purchases:** Each ETF has an independent card. Show open quantity, remaining purchase cost, latest saved close and date, market value, and unrealized gain or loss in rupees and percent. The purchase table lists original and remaining quantities; fully sold rows retain the original fill but have no unrealized return. Match sells oldest first (FIFO). A collapsed Transactions section lists BUY and SELL history per ETF. Positive and negative figures use both signed numbers and color.
 - **Add fill:** The form starts collapsed. Fields in order are Source (Kite fill or Existing holding), Side (BUY or SELL), ETF, Trade date, Quantity, Price per unit (₹), Charges (₹), Trade reference and Notes. Source, side, date, symbol and numeric validity are checked by the server. Existing holding is a BUY. New entries do not require slots. A trade reference is required for a Kite fill and can be generated for an existing holding.
 - **Edit/Delete:** Manual actions use the original saved record to detect concurrent edits. Cancel closes the editor and returns focus to Add fill. Delete and restore require confirmation. Legacy rows retain their internal slot reference for integrity purposes.
 - **Ledger backup:** Download backup exports the manual fills in versioned JSON. Restore ledger JSON validates a replacement manual fill list before committing. Raw Tradebook rows and price history remain stored separately.
@@ -82,6 +83,8 @@ Source: `dist/ledger.html` and `dist/ledger.js`. Upload Zerodha CSV links to the
 | Table and body ID | Columns in order |
 |---|---|
 | Fill history · `ledger-rows` | Date, ETF, Side, Quantity, Price (₹), Trade value, Charges (₹), Reference, Source, Notes, Actions |
+| ETF card purchases | Buy date, Buy price, Bought, Remaining, Gain / loss (₹), Gain / loss (%) |
+| ETF card transactions | Date, Side, Quantity, Fill price, Trade value, Reference |
 
 ## Exit Strategy — `/exit-strategy`
 

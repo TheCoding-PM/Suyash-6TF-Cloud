@@ -8,9 +8,9 @@
   <script type="module" src="/app.js"></script>
   <script src="/table-tools.js" defer></script>
 </head>
-<body>
+<body><a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header"><div class="bar"><a href="/" class="brand"><span>6TF</span> Suyash Trading Desk</a><nav aria-label="Main navigation"><a href="/">Overview</a><a href="/universe" aria-current="page">ETF Universe</a><a href="/lag-review">Lag Review</a><a href="/history-backfill">History Backfill</a><a href="/ledger">Ledger</a><a href="/exit-strategy">Exit Strategy</a><a href="/account">Account</a></nav><span class="local">Local workspace</span></div></header>
-  <main>
+  <main id="main-content" tabindex="-1">
     <section class="intro">
       <div><p class="eyebrow">NSE ETF STRATEGY</p><h1>ETF Universe</h1><p>Explore daily ETF signals and add symbols to your favourites.</p></div>
       <a class="button-link secondary-button" href="/#previous-trades" data-admin-only>Upload Zerodha CSV</a>
@@ -20,13 +20,22 @@
         <div><h2>ETF signals</h2><p id="universe-count" role="status">Loading ETF data…</p><p id="nav-status" role="status"></p></div>
         <div class="universe-filters">
           <button id="sync-nav" class="secondary-button" type="button">Refresh NAVs</button>
-          <label>Search by ticker or name<input id="etf-search" type="search"></label>
+          <label>Search by ticker or name<input id="etf-search" type="search" placeholder="e.g. NIFTYBEES"></label>
           <label>Signal<select id="etf-filter"><option value="">All statuses</option><option>BUY</option><option>HOLD</option><option value="NO_QUALIFIED_PAIR">No qualified pair</option><option value="UNAVAILABLE">Data unavailable</option></select></label>
+          <label>NAV status<select id="nav-filter"><option value="">Any NAV status</option><option>Premium</option><option>Discount</option><option>At NAV</option><option value="missing">Unavailable</option></select></label>
           <label>Watchlist<select id="favourites-filter"><option value="">All ETFs</option><option value="yes">Favourites only</option><option value="no">Other ETFs</option></select></label>
+          <button id="clear-etf-filters" class="secondary-button" type="button">Clear filters</button>
         </div>
       </div>
       <p id="favourite-message" class="message inset" role="status" hidden></p>
-      <div class="scroll"><table><thead><tr><th scope="col">Favourite</th><th scope="col">ETF</th><th scope="col">Signal</th><th scope="col">Close</th><th scope="col">SMA 50</th><th scope="col">RSI 14</th><th scope="col">Qualified pair triggers</th><th scope="col">Saved sessions</th><th scope="col">NAV</th><th scope="col">NAV date</th><th scope="col">NAV-date close</th><th scope="col">NAV status</th><th scope="col">Difference (₹)</th><th scope="col">Difference (%)</th></tr></thead><tbody id="universe-rows"></tbody></table></div>
+      <div class="scroll"><table data-table-name="ETF universe"><thead><tr><th scope="col">Favourite</th><th scope="col">ETF</th><th scope="col">Signal</th><th scope="col">Close</th><th scope="col">SMA 50</th><th scope="col">RSI 14</th><th scope="col">Qualified pair triggers</th><th scope="col">Saved sessions</th><th scope="col">NAV</th><th scope="col">NAV date</th><th scope="col">NAV-date close</th><th scope="col">NAV status</th><th scope="col">Difference (₹)</th><th scope="col">Difference (%)</th></tr></thead><tbody id="universe-rows"></tbody></table></div>
+      <div class="table-pager" role="group" aria-label="ETF pages">
+        <p id="universe-page" role="status"></p>
+        <div class="action-row">
+          <button id="universe-prev" class="secondary-button" type="button" disabled>Previous</button>
+          <button id="universe-next" class="secondary-button" type="button" disabled>Next</button>
+        </div>
+      </div>
     </section>
   </main>
 </body>

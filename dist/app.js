@@ -158,6 +158,10 @@ function signalCells(symbol, signal) {
     money(signal.close), money(signal.sma50), signal.rsi14?.toFixed(2) ?? '—', ruleSummary(signal)];
 }
 
+const universeFilters = ['etf-search', 'etf-filter', 'favourites-filter', 'nav-filter'];
+const universePageSize = 50;
+let universePage = 0;
+
 function renderUniverse(data) {
   const query = byId('etf-search').value.trim().toUpperCase();
   const status = byId('etf-filter').value;
@@ -165,15 +169,26 @@ function renderUniverse(data) {
   byId('sync-nav').hidden = Boolean(data.read_only);
   document.querySelectorAll('[data-admin-only]').forEach(node => { node.hidden = Boolean(data.read_only); });
   const favouritesFilter = data.read_only ? '' : byId('favourites-filter').value;
+  const navStatus = byId('nav-filter').value;
   const favourites = new Set(data.favourites);
-  const entries = Object.entries(data.signals);
+  const entries = Object.entries(data.signals).sort(([left], [right]) => left.localeCompare(right));
   const matches = entries.filter(([symbol, signal]) => (!status || signal.signal === status)
     && (!favouritesFilter || favourites.has(symbol) === (favouritesFilter === 'yes'))
+    && (!navStatus || (data.nav?.[symbol]?.status ?? 'missing') === navStatus)
     && (symbol + ' ' + data.etf_names[symbol]).toUpperCase().includes(query));
   byId('universe-count').textContent = matches.length + ' of ' + entries.length + ' ETFs · ' + data.session;
   byId('nav-status').textContent = Object.keys(data.nav).length + ' of ' + entries.length + ' ETFs with saved NAV'
     + (data.nav_sync ? ' · last synced ' + timestamp(data.nav_sync.at) : '');
-  table('universe-rows', matches.map(([symbol, signal]) => {
+  const pageCount = Math.ceil(matches.length / universePageSize);
+  universePage = Math.min(universePage, Math.max(0, pageCount - 1));
+  const offset = universePage * universePageSize;
+  const page = matches.slice(offset, offset + universePageSize);
+  byId('universe-page').textContent = matches.length
+    ? (offset + 1) + '–' + (offset + page.length) + ' of ' + matches.length + ' ETFs' : 'No matching ETFs';
+  byId('universe-prev').disabled = universePage === 0;
+  byId('universe-next').disabled = universePage + 1 >= pageCount;
+  byId('clear-etf-filters').disabled = !universeFilters.some(id => byId(id).value);
+  table('universe-rows', page.map(([symbol, signal]) => {
     const cells = signalCells(symbol, signal);
     const name = element('div', data.etf_names[symbol], 'etf-name');
     const title = element('div', '');
@@ -259,13 +274,27 @@ function buyNavCell(nav, session) {
   return cell;
 }
 
+const buyPageSize = 5;
+let buyVisible = buyPageSize;
+let buySession;
+
 function renderBuySignals(data) {
+  if (buySession !== data.session) {
+    buySession = data.session;
+    buyVisible = buyPageSize;
+  }
   byId('passing-detail').textContent = 'For ' + (data.next_buy_session || 'the next session') + ' · based on the ' + data.session + ' close';
-  table('passing-rows', buySymbols(data, byId('buy-sort').value).map(symbol => {
+  const symbols = buySymbols(data, byId('buy-sort').value);
+  const canonicalRank = new Map(data.next_session_buy_signals.map((symbol, index) => [symbol, index + 1]));
+  const visible = symbols.slice(0, buyVisible);
+  table('passing-rows', visible.map(symbol => {
     const estimate = data.buy_estimates?.[symbol];
-    return [...signalCells(symbol, data.signals[symbol]),
+    return [canonicalRank.get(symbol), ...signalCells(symbol, data.signals[symbol]),
       buyNavCell(data.nav?.[symbol], data.session), money(estimate?.indicative_target), timingCell(estimate?.timing_estimate)];
-  }), data.awaiting_session ? 'Awaiting final Bhavcopy.' : 'No qualified pair triggered a BUY for this session.', 9);
+  }), data.awaiting_session ? 'Awaiting final Bhavcopy.' : 'No qualified pair triggered a BUY for this session.', 10);
+  byId('buy-pagination').hidden = !symbols.length;
+  byId('buy-page-count').textContent = 'Showing ' + visible.length + ' of ' + symbols.length + ' BUYs';
+  byId('buy-more').disabled = visible.length >= symbols.length;
 }
 
 function renderExit(data) {
@@ -352,7 +381,13 @@ function handleSubmit(form, messageId, task) {
 if (uploadForm) {
   const bhavcopyInput = byId('bhavcopy');
   byId('buy-sort').addEventListener('change', () => {
+    buyVisible = buyPageSize;
     if (dashboard) renderBuySignals(dashboard);
+  });
+  byId('buy-more').addEventListener('click', () => {
+    if (!dashboard) return;
+    buyVisible += buyPageSize;
+    renderBuySignals(dashboard);
   });
   handleSubmit(uploadForm, 'upload-message', async () => {
     const files = [...bhavcopyInput.files];
@@ -399,9 +434,22 @@ if (uploadForm) {
       button.disabled = false;
     }
   });
-  for (const id of ['etf-search', 'etf-filter', 'favourites-filter']) {
-    byId(id).addEventListener('input', () => {
-      if (dashboard) renderUniverse(dashboard);
+  function applyUniverseFilters() {
+    universePage = 0;
+    if (dashboard) renderUniverse(dashboard);
+  }
+  for (const id of universeFilters) byId(id).addEventListener('input', applyUniverseFilters);
+  byId('clear-etf-filters').addEventListener('click', () => {
+    for (const id of universeFilters) byId(id).value = '';
+    applyUniverseFilters();
+    byId('etf-search').focus();
+  });
+  for (const [id, direction] of [['universe-prev', -1], ['universe-next', 1]]) {
+    byId(id).addEventListener('click', () => {
+      if (!dashboard) return;
+      universePage += direction;
+      renderUniverse(dashboard);
+      if (byId(id).disabled) byId(direction > 0 ? 'universe-prev' : 'universe-next').focus();
     });
   }
   try {

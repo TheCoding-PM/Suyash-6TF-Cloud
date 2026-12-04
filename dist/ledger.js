@@ -32,7 +32,7 @@ function setEditing(fill, open = Boolean(fill)) {
       if (editor.elements.namedItem(name)) editor.elements[name].value = value;
     }
   }
-  if (open) editor.elements.fill_date.focus();
+  if (open) (fill ? editor.elements.fill_date : editor.elements.symbol).focus();
 }
 
 function button(label, action) {
@@ -47,12 +47,112 @@ function button(label, action) {
 const money = new Intl.NumberFormat('en-IN', {style: 'currency', currency: 'INR'});
 const decimals = new Intl.NumberFormat('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 
+const signedMoney = new Intl.NumberFormat('en-IN', {style: 'currency', currency: 'INR', signDisplay: 'exceptZero'});
+const signedPct = new Intl.NumberFormat('en-IN', {
+  minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero',
+});
+
+function displayGain(value, percent = false) {
+  if (value == null) return '—';
+  return percent ? signedPct.format(value) + '%' : signedMoney.format(value);
+}
+
+function gainTone(value) {
+  return Number(value) > 0 ? 'gain-positive' : Number(value) < 0 ? 'gain-negative' : '';
+}
+
+function textElement(tag, text, className) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function cardTable(title, headers, rows) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'scroll';
+  wrapper.tabIndex = 0;
+  wrapper.setAttribute('role', 'region');
+  wrapper.setAttribute('aria-label', title);
+  const table = document.createElement('table');
+  const head = table.createTHead().insertRow();
+  for (const label of headers) {
+    const header = textElement('th', label);
+    header.scope = 'col';
+    head.append(header);
+  }
+  const body = table.createTBody();
+  for (const values of rows) {
+    const row = body.insertRow();
+    for (const value of values) {
+      const cell = row.insertCell();
+      if (value instanceof Node) cell.append(value);
+      else cell.textContent = value;
+    }
+  }
+  wrapper.append(table);
+  return wrapper;
+}
+
+function renderHoldingCards(portfolio, fills) {
+  const container = document.getElementById('holding-cards');
+  const openDetails = new Set([...container.querySelectorAll('details[open]')].map(node => node.dataset.symbol));
+  const byETF = new Map();
+  for (const fill of fills) {
+    if (!byETF.has(fill.symbol)) byETF.set(fill.symbol, []);
+    byETF.get(fill.symbol).push(fill);
+  }
+  container.replaceChildren();
+  for (const holding of portfolio.cards) {
+    const card = document.createElement('article');
+    card.className = 'holding-card';
+    const header = document.createElement('div');
+    header.className = 'holding-card-header';
+    header.append(textElement('h3', holding.symbol),
+      textElement('p', holding.close_date ? 'Close ' + money.format(holding.close) + ' · ' + holding.close_date : 'No saved closing price'));
+    const facts = document.createElement('dl');
+    facts.className = 'holding-card-facts';
+    for (const [label, value, tone] of [
+      ['Open quantity', holding.unmatched ? '—' : decimals.format(holding.quantity)],
+      ['Invested', holding.unmatched ? '—' : money.format(holding.invested)],
+      ['Market value', holding.market_value == null ? '—' : money.format(holding.market_value)],
+      ['Unrealized gain / loss', displayGain(holding.unrealized) + (holding.unrealized_pct == null ? '' : ' · ' + displayGain(holding.unrealized_pct, true)), gainTone(holding.unrealized)],
+    ]) {
+      const item = document.createElement('div');
+      item.append(textElement('dt', label), textElement('dd', value, tone));
+      facts.append(item);
+    }
+    card.append(header, facts);
+    if (holding.unmatched) card.append(textElement('p', 'Some sells have no matching purchases. Upload earlier fills to complete the cost history.', 'empty'));
+    if (holding.purchases.length) card.append(cardTable(holding.symbol + ' purchases', [
+      'Buy date', 'Buy price', 'Bought', 'Remaining', 'Gain / loss (₹)', 'Gain / loss (%)',
+    ], holding.purchases.map(lot => [
+      lot.date, money.format(lot.price), decimals.format(lot.bought), holding.unmatched ? '—' : decimals.format(lot.remaining),
+      textElement('span', displayGain(lot.unrealized), gainTone(lot.unrealized)),
+      textElement('span', displayGain(lot.unrealized_pct, true), gainTone(lot.unrealized_pct)),
+    ])));
+    const transactions = document.createElement('details');
+    transactions.dataset.symbol = holding.symbol;
+    transactions.open = openDetails.has(holding.symbol);
+    const rows = byETF.get(holding.symbol) || [];
+    transactions.append(textElement('summary', 'Transactions (' + rows.length + ')'),
+      cardTable(holding.symbol + ' transactions', ['Date', 'Side', 'Quantity', 'Fill price', 'Trade value', 'Reference'],
+        rows.map(fill => [fill.fill_date, fill.side, decimals.format(fill.quantity), money.format(fill.fill_price),
+          money.format(fill.trade_value), fill.trade_id])));
+    card.append(transactions);
+    container.append(card);
+  }
+  if (!portfolio.cards.length) container.append(textElement('p', 'Add a fill or upload a Zerodha Tradebook to see ETF cards.', 'empty'));
+}
+
 function renderPortfolio(portfolio) {
   document.getElementById('portfolio-invested').textContent = money.format(portfolio.invested);
   document.getElementById('portfolio-value').textContent = money.format(portfolio.market_value);
   document.getElementById('portfolio-date').textContent = 'Latest saved session: ' + portfolio.session;
-  document.getElementById('portfolio-gain').textContent =
-    portfolio.unrealized == null ? '—' : money.format(portfolio.unrealized);
+  const gain = document.getElementById('portfolio-gain');
+  gain.textContent = displayGain(portfolio.unrealized) + (portfolio.unrealized_pct == null ? '' : ' · ' + displayGain(portfolio.unrealized_pct, true));
+  gain.classList.remove('gain-positive', 'gain-negative');
+  if (gainTone(portfolio.unrealized)) gain.classList.add(gainTone(portfolio.unrealized));
   document.getElementById('portfolio-note').textContent = [
     portfolio.stale.length ? 'Earlier closes used for ' + portfolio.stale.join(', ') + '.' : '',
     portfolio.missing.length ? 'Valuation excludes ETFs without a saved close: ' + portfolio.missing.join(', ') + '.' : '',
@@ -97,6 +197,7 @@ function render() {
   document.getElementById('portfolio-status').textContent =
     data.fill_history.length + ' fills in history';
   renderPortfolio(data.portfolio_summary);
+  renderHoldingCards(data.portfolio_summary, data.fill_history);
   const symbols = Object.keys(data.signals).sort();
   editor.elements.symbol.replaceChildren(new Option('Choose ETF', ''), ...symbols.map(symbol => new Option(symbol)));
 }
@@ -108,6 +209,7 @@ async function mutate(change, success) {
     data = await request(change);
     render();
     setEditing();
+    add.focus();
     statusMessage.classList.remove('error');
     statusMessage.textContent = success;
   } catch (error) {

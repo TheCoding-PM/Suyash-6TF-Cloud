@@ -8,12 +8,12 @@
   <script src="/ledger.js" defer></script>
   <script src="/table-tools.js" defer></script>
 </head>
-<body>
+<body><a class="skip-link" href="#main-content">Skip to content</a>
   <header class="site-header"><div class="bar"><a href="/" class="brand"><span>6TF</span> Suyash Trading Desk</a><nav aria-label="Main navigation"><a href="/">Overview</a><a href="/universe">ETF Universe</a><a href="/lag-review">Lag Review</a><a href="/history-backfill">History Backfill</a><a href="/ledger" aria-current="page">Ledger</a><a href="/exit-strategy">Exit Strategy</a><a href="/account">Account</a></nav><span class="local">Local workspace</span></div></header>
-  <main>
+  <main id="main-content" tabindex="-1">
     <section class="intro"><div><h1>Portfolio ledger</h1><p id="portfolio-status"></p></div><a class="button-link secondary-button" href="/#previous-trades">Upload Zerodha CSV</a></section>
     <section class="metrics" aria-label="Portfolio valuation">
-      <div><span>Invested in open holdings</span><strong id="portfolio-invested">—</strong><small>Average buy cost, before charges</small></div>
+      <div><span>Invested in open holdings</span><strong id="portfolio-invested">—</strong><small>Remaining purchase cost, before charges</small></div>
       <div><span>Portfolio value</span><strong id="portfolio-value">—</strong><small id="portfolio-date"></small></div>
       <div><span>Unrealized gain / loss</span><strong id="portfolio-gain">—</strong><small>Before charges</small></div>
     </section>
@@ -21,9 +21,16 @@
     <section class="panel">
       <div class="section-title section-actions"><div><h2>Fill history</h2><p>Zerodha CSV uploads appear here alongside recorded fills.</p><p>Total spent on Zerodha BUYs before charges <strong id="tradebook-buy-value">—</strong></p></div><button id="add-fill" type="button" aria-controls="editor-panel" aria-expanded="false">Add fill</button></div>
       <p class="message inset" id="ledger-status" role="status" aria-live="polite"></p>
-      <div class="scroll"><table data-filter-column="2" data-filter-label="Side"><thead><tr>
-        <th>Date</th><th>ETF</th><th>Side</th><th>Quantity</th><th>Price (₹)</th><th>Trade value</th><th>Charges (₹)</th><th>Reference</th><th>Source</th><th>Notes</th><th>Actions</th>
+      <div class="scroll"><table data-filter-column="2" data-filter-label="Side" data-table-name="Fill history"><thead><tr>
+        <th scope="col">Date</th><th scope="col">ETF</th><th scope="col">Side</th><th scope="col">Quantity</th><th scope="col">Price (₹)</th><th scope="col">Trade value</th><th scope="col">Charges (₹)</th><th scope="col">Reference</th><th scope="col">Source</th><th scope="col">Notes</th><th scope="col">Actions</th>
       </tr></thead><tbody id="ledger-rows"></tbody></table></div>
+    </section>
+    <section class="panel" aria-labelledby="holding-cards-title">
+      <div class="section-title">
+        <h2 id="holding-cards-title">ETF holdings and purchases</h2>
+        <p>Values use the latest saved close and exclude charges. Partial sells are matched to the oldest purchases first (FIFO).</p>
+      </div>
+      <div id="holding-cards" class="holding-cards"></div>
     </section>
     <section class="panel" id="editor-panel" hidden>
       <div class="section-title"><h2 id="editor-title">Add a fill</h2><p>Record confirmed BUYs, SELLs, or holdings you already own.</p></div>

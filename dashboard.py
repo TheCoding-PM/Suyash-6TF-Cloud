@@ -5,6 +5,7 @@ import logging
 import json
 import re
 import tempfile
+from collections import defaultdict, deque
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -553,7 +554,8 @@ class Dashboard:
 
     @staticmethod
     def portfolio_summary(fills, history, observed_day):
-        balances = {}
+        purchases = defaultdict(list)
+        open_lots = defaultdict(deque)
         unmatched = set()
         imported_keys = {(row["trade_id"], row["symbol"], row["fill_date"], row["side"])
                          for row in fills if row.get("origin") == "TRADEBOOK"}
@@ -565,38 +567,66 @@ class Dashboard:
             if date.fromisoformat(row["fill_date"]) > observed_day:
                 continue
             quantity = Decimal(row["quantity"])
-            units, cost = balances.get(symbol, (Decimal(0), Decimal(0)))
+            queue = open_lots[symbol]
             if row["side"] == "BUY":
-                balances[symbol] = units + quantity, cost + quantity * Decimal(row["fill_price"])
-            elif quantity <= units:
-                remaining = units - quantity
-                balances[symbol] = remaining, cost * remaining / units
-            else:
+                lot = {"date": row["fill_date"], "trade_id": row["trade_id"], "price": Decimal(row["fill_price"]),
+                       "bought": quantity, "remaining": quantity}
+                purchases[symbol].append(lot)
+                queue.append(lot)
+                continue
+            while quantity and queue:
+                lot = queue[0]
+                sold = min(quantity, lot["remaining"])
+                lot["remaining"] -= sold
+                quantity -= sold
+                if not lot["remaining"]:
+                    queue.popleft()
+            if quantity:
                 unmatched.add(symbol)
         invested = market_value = Decimal(0)
-        missing, stale, holdings = [], [], []
-        for symbol, (units, cost) in sorted(balances.items()):
-            if not units or symbol in unmatched:
-                continue
-            invested += cost
+        missing, stale, holdings, cards = [], [], [], []
+        for symbol in sorted(open_lots):
+            lots = purchases[symbol]
+            units = sum((lot["remaining"] for lot in lots), Decimal(0))
+            cost = sum((lot["remaining"] * lot["price"] for lot in lots), Decimal(0))
             bars = history.get(symbol, {})
             as_of = max((day for day in bars if day <= observed_day), default=None)
             close = bars[as_of]["CLOSE"] if as_of is not None else None
-            value = units * close if close is not None else None
-            holdings.append({"symbol": symbol, "quantity": str(units), "average_cost": str(cost / units),
-                             "close": str(close) if close is not None else None,
-                             "close_date": str(as_of) if as_of is not None else None,
-                             "market_value": str(value) if value is not None else None,
-                             "unrealized": str(value - cost) if value is not None else None})
+            value = units * close if close is not None and symbol not in unmatched else None
+            gain = value - cost if value is not None else None
+            card = {"symbol": symbol, "quantity": str(units), "invested": str(cost),
+                    "average_cost": str(cost / units) if units else None,
+                    "close": str(close) if close is not None else None,
+                    "close_date": str(as_of) if as_of is not None else None,
+                    "market_value": str(value) if value is not None else None,
+                    "unrealized": str(gain) if gain is not None and units else None,
+                    "unrealized_pct": str(gain / cost * 100) if gain is not None and cost else None,
+                    "unmatched": symbol in unmatched, "purchases": []}
+            for lot in reversed(lots):
+                can_mark = close is not None and lot["remaining"] and symbol not in unmatched
+                lot_gain = (close - lot["price"]) * lot["remaining"] if can_mark else None
+                card["purchases"].append({
+                    "date": lot["date"], "trade_id": lot["trade_id"], "price": str(lot["price"]),
+                    "bought": str(lot["bought"]), "remaining": str(lot["remaining"]),
+                    "unrealized": str(lot_gain) if lot_gain is not None else None,
+                    "unrealized_pct": str((close / lot["price"] - 1) * 100) if can_mark else None,
+                })
+            cards.append(card)
+            if not units or symbol in unmatched:
+                continue
+            holdings.append({key: value for key, value in card.items() if key != "purchases"})
+            invested += cost
             if as_of is None:
                 missing.append(symbol)
             else:
                 if as_of < observed_day:
                     stale.append(symbol)
                 market_value += value
+        net = market_value - invested if not missing and not unmatched else None
         return {"invested": str(invested), "market_value": str(market_value),
-                "unrealized": str(market_value - invested) if not missing and not unmatched else None,
-                "session": str(observed_day), "holdings": holdings, "missing": missing,
+                "unrealized": str(net) if net is not None else None,
+                "unrealized_pct": str(net / invested * 100) if net is not None and invested else None,
+                "session": str(observed_day), "holdings": holdings, "cards": cards, "missing": missing,
                 "stale": stale, "unmatched": sorted(unmatched)}
 
     def snapshot(self, state=None, expected=None, history=None):
@@ -655,7 +685,7 @@ class Dashboard:
             if fill["origin"] == "TRADEBOOK" and fill["side"] == "BUY":
                 total_bought += value
         result["tradebook_buy_value"] = str(total_bought)
-        result["portfolio_summary"] = self.portfolio_summary(fill_history, history, available_day)
+        result["portfolio_summary"] = self.portfolio_summary([*state["fills"], *reversed(tradebook_fills)], history, available_day)
         result["nav"] = self.nav_snapshot(state, history)
         result["nav_sync"] = state.get("nav_sync")
         result.update(available_session=str(available_day), awaiting_session=day > available_day, free_slots=free, candidate_slot_assignments=dict(zip(ranked, free)),
