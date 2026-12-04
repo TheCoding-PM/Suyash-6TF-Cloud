@@ -1,0 +1,10 @@
+# Prompt — Exit targets, timing, and portfolio ledger
+
+Work from `dashboard.py`, the position logic in `suyash_6tf_daily.py`, and `dist/ledger.*`. The dashboard is a manual decision aid. It records confirmed fills and does not place or modify orders. Keep the 60-session fallback deferred unless my task explicitly revives it.
+
+- The ledger has 25 numbered slots. Each BUY opens a lot, including repeat BUYs in an ETF already held. A partial SELL reduces that lot's remaining quantity. A full SELL frees the slot. Keep the symbol and chronological fill sequence valid. Replay the downstream fills before saving edits, deletes, or restored backups.
+- The gross sell-all target equals 1.06 × the highest unit fill price among the ETF's open lots. Example: fills at ₹10, ₹12, ₹9, and ₹8 give a target of ₹12.72. For a next-session BUY, the indicative target includes the latest close as a provisional fill. Use the actual confirmed fill for Kite. A same-day HIGH can precede a fill, so keep the intraday ordering caveat visible.
+- Estimated due dates use the median elapsed calendar days among historical 6% hits and are anchored to the highest-priced lot or provisional fill. The app can use bundled historical BUY timing or fall back to saved daily opens. A fallback must be labelled with its hit count and denominator. Report insufficient data or no historical hits honestly. A due date is a historical estimate, with no guarantee of a future hit.
+- The ledger supports create, read, update, delete, notes, fees, and JSON backup/restore. Ledger changes are logged. Do not bypass integrity checks or overwrite unrelated market history during a restore.
+
+If asked to research alternative exits, run distinct comparable policies with the same entry decisions. Historical experiments considered per-lot, oldest, latest, blended, highest and second-highest exits, limited capital, slot reuse from the next session, and profit reinvestment. Treat them as simulation settings, not live features. Specify fees, liquidity assumptions, observation cutoff, realized/unrealized P&L and return denominator.
