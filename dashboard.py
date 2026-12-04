@@ -5,11 +5,11 @@ import logging
 import json
 import re
 import tempfile
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import RLock
+from threading import Event, Lock, RLock, Thread
 from uuid import uuid4
 from zipfile import BadZipFile, ZipFile
 
@@ -18,7 +18,9 @@ from zoneinfo import ZoneInfo
 
 import suyash_6tf_daily as reference
 import lag_policy
+import nav_feed
 from history_backfill import normalize_history
+from tradebook import read_tradebook
 
 ROOT = Path(__file__).resolve().parent
 SEED = ROOT / "Suyash_6TF_Complete_Analysis/05_Daily_Indicator_Data.csv"
@@ -66,6 +68,7 @@ class Dashboard:
     def __init__(self, directory=STATE):
         self.path = directory / "state.json"
         self.write_lock = RLock()
+        self.nav_lock = Lock()
         self.seed = reference.load_history(SEED)
         for symbol, bars in reference.load_history(ROOT / "lag_history.csv").items():
             self.seed.setdefault(symbol, {}).update(bars)
@@ -73,7 +76,9 @@ class Dashboard:
         self.target_timing = json.loads((ROOT / "target-timing.json").read_text())
         self.history_ranking = json.loads((ROOT / "history-ranking.json").read_text())
         with ETF_MASTER.open(encoding="utf-8-sig", newline="") as file:
-            self.etfs = {row["Symbol"].strip(): row["SecurityName"].strip() for row in csv.DictReader(file)}
+            listings = list(csv.DictReader(file))
+            self.etfs = {row["Symbol"].strip(): row["SecurityName"].strip() for row in listings}
+            self.etf_isins = {row["Symbol"].strip(): row["ISINNumber"].strip().upper() for row in listings}
         self.seed_day = max(map(max, self.seed.values()))
         self.series = {symbol: bars[max(bars)]["SERIES"] for symbol, bars in self.seed.items()}
 
@@ -102,6 +107,84 @@ class Dashboard:
                     "SERIES": bar["SERIES"], **{key: Decimal(bar[key]) for key in reference.PRICE}
                 }
         return history
+
+    def sync_nav(self, request=None):
+        if not self.nav_lock.acquire(blocking=False):
+            raise ValueError("A NAV sync is already running.")
+        try:
+            now = now_ist()
+            isins = {isin for isin in self.etf_isins.values() if isin}
+            latest, conflicts = nav_feed.match_latest(nav_feed.fetch(), isins, now.date())
+            with self.write_lock:
+                state = self.load()
+                saved = state.setdefault("nav_values", {})
+                added = 0
+                for isin, value in latest.items():
+                    series = saved.setdefault(isin, {})
+                    day = value["date"]
+                    record = {"nav": value["nav"], "scheme_code": value["scheme_code"]}
+                    added += series.get(day) != record
+                    series[day] = record
+                status = {"at": now.isoformat(), "matched_isins": len(latest),
+                          "updated": added, "conflicts": len(conflicts)}
+                state["nav_sync"] = status
+                self.refresh_nav_comparisons(state)
+                self.save(state)
+            return status
+        finally:
+            self.nav_lock.release()
+
+    def daily_nav_sync(self, stop):
+        while not stop.is_set():
+            try:
+                now = now_ist()
+                due = now.date() if now.time() >= time(23, 30) else now.date() - timedelta(days=1)
+                state = self.load()
+                stamp = state.get("nav_sync", {}).get("at")
+                if not stamp or datetime.fromisoformat(stamp) < datetime.combine(due, time(23, 30), now.tzinfo):
+                    self.sync_nav()
+            except (OSError, ValueError):
+                logging.warning("Daily NAV sync unavailable. Will retry later.")
+            stop.wait(30 * 60)
+
+    def refresh_nav_comparisons(self, state):
+        saved_nav = state.get("nav_values", {})
+        if not saved_nav:
+            return
+        comparisons = {}
+        for symbol, bars in self.history(state).items():
+            for session, record in saved_nav.get(self.etf_isins.get(symbol), {}).items():
+                bar = bars.get(date.fromisoformat(session))
+                if bar is None:
+                    continue
+                close = bar["CLOSE"]
+                nav = Decimal(record["nav"])
+                difference = close - nav
+                status = "Premium" if difference > 0 else "Discount" if difference < 0 else "At NAV"
+                comparisons.setdefault(symbol, {})[session] = {
+                    "nav": str(nav), "close": str(close), "difference": str(difference),
+                    "premium_pct": str(difference / nav * 100), "status": status
+                }
+        state["nav_comparisons"] = comparisons
+
+    def nav_snapshot(self, state, history):
+        saved = state.get("nav_values", {})
+        comparisons = state.get("nav_comparisons", {})
+        result = {}
+        for symbol in history:
+            series = saved.get(self.etf_isins.get(symbol))
+            if series:
+                day = max(series)
+                result[symbol] = {"date": day, "nav": series[day]["nav"],
+                                  **comparisons.get(symbol, {}).get(day, {})}
+        return result
+
+    def initialize_nav_comparisons(self):
+        with self.write_lock:
+            state = self.load()
+            if state.get("nav_values") and "nav_comparisons" not in state:
+                self.refresh_nav_comparisons(state)
+                self.save(state)
 
     def backfill_tracker(self):
         state = self.load()
@@ -167,8 +250,35 @@ class Dashboard:
                                "at": now_ist().isoformat(), **counts}
                     received[symbol] = receipt
                     receipts.append(receipt)
+            self.refresh_nav_comparisons(state)
             self.save(state)
         return {"receipts": receipts, **self.backfill_tracker()}
+
+    @staticmethod
+    def tradebook_result(state):
+        trades = state.get("tradebook", {}).values()
+        return {"trades": sorted(trades, key=lambda row: (
+            row["trade_date"], row.get("order_execution_time", ""), row["trade_id"]
+        ), reverse=True)}
+
+    def import_tradebook(self, request):
+        rows = read_tradebook(request["csv"])
+        with self.write_lock:
+            state = self.load()
+            saved = state.setdefault("tradebook", {})
+            counts = {"added": 0, "duplicates": 0, "conflicts": []}
+            for key, row in rows:
+                if key not in saved:
+                    saved[key] = row
+                    counts["added"] += 1
+                elif saved[key] == row:
+                    counts["duplicates"] += 1
+                else:
+                    counts["conflicts"].append({"date": row["trade_date"], "symbol": row["symbol"],
+                                                "trade_id": row["trade_id"]})
+            if counts["added"]:
+                self.save(state)
+            return {**self.tradebook_result(state), **counts}
 
     def upload(self, request):
         expected = date.fromisoformat(request["session"])
@@ -233,6 +343,7 @@ class Dashboard:
                     "missing": sorted(set(self.series) - destination.keys()),
                     "trigger": "manual upload",
                 }
+            self.refresh_nav_comparisons(state)
             self.save(state)
             return state
 
@@ -240,7 +351,9 @@ class Dashboard:
     def slots(fills):
         slots = {}
         for fill in fills:
-            slot = fill["slot_id"]
+            slot = fill.get("slot_id")
+            if slot is None:
+                continue
             if fill["side"] == "BUY":
                 slots[slot] = {key: fill[key] for key in reference.LEDGER}
             else:
@@ -293,7 +406,7 @@ class Dashboard:
         return self.snapshot()
 
     def validate_fill(self, fill, fills, history):
-        slot = int(fill["slot_id"])
+        slot = int(fill["slot_id"]) if fill.get("slot_id") is not None else None
         day = date.fromisoformat(fill["fill_date"])
         side = fill["side"]
         symbol = fill["symbol"]
@@ -313,20 +426,21 @@ class Dashboard:
         notes = str(fill.get("notes") or "").strip()
         if len(notes) > 500:
             raise ValueError("Keep fill notes within 500 characters.")
-        if not 1 <= slot <= 25 or day > today() or side not in {"BUY", "SELL"} or symbol not in history:
-            raise ValueError("Check the slot, ETF, side, and confirmed fill date.")
+        if (slot is not None and not 1 <= slot <= 25) or day > today() or side not in {"BUY", "SELL"} or symbol not in history:
+            raise ValueError("Check the ETF, side, and confirmed fill date.")
         if not trade_id or len(trade_id) > 80:
             raise ValueError("Enter a Kite trade ID or leave the existing holding reference blank.")
         if any(event["trade_id"] == trade_id for event in fills):
             raise ValueError("This trade reference is already recorded.")
-        latest = next((event for event in reversed(fills) if event["slot_id"] == slot), None)
-        if latest and day < date.fromisoformat(latest["fill_date"]):
-            raise ValueError("Enter fills in trade-date order for each slot.")
-        current = self.slots(fills).get(slot)
-        if side == "BUY" and current:
-            raise ValueError("Choose a free slot for this buy fill.")
-        if side == "SELL" and (not current or current["symbol"] != symbol or quantity > Decimal(current["quantity"])):
-            raise ValueError("Choose an open slot for this ETF and sell at most its remaining quantity.")
+        if slot is not None:
+            latest = next((event for event in reversed(fills) if event.get("slot_id") == slot), None)
+            if latest and day < date.fromisoformat(latest["fill_date"]):
+                raise ValueError("Enter fills in trade-date order for each slot.")
+            current = self.slots(fills).get(slot)
+            if side == "BUY" and current:
+                raise ValueError("Choose a free slot for this buy fill.")
+            if side == "SELL" and (not current or current["symbol"] != symbol or quantity > Decimal(current["quantity"])):
+                raise ValueError("Choose an open slot for this ETF and sell at most its remaining quantity.")
         return dict(slot_id=slot, symbol=symbol, fill_date=str(day),
                     fill_price=str(price), quantity=str(quantity), side=side, trade_id=trade_id,
                     origin=origin, charges=str(charges), notes=notes)
@@ -437,6 +551,54 @@ class Dashboard:
             }
         return str(session), estimates
 
+    @staticmethod
+    def portfolio_summary(fills, history, observed_day):
+        balances = {}
+        unmatched = set()
+        imported_keys = {(row["trade_id"], row["symbol"], row["fill_date"], row["side"])
+                         for row in fills if row.get("origin") == "TRADEBOOK"}
+        for row in sorted(fills, key=lambda fill: (fill["fill_date"], fill.get("execution_time", ""))):
+            symbol = row["symbol"]
+            key = (row["trade_id"], symbol, row["fill_date"], row["side"])
+            if row.get("origin") != "TRADEBOOK" and key in imported_keys:
+                continue
+            if date.fromisoformat(row["fill_date"]) > observed_day:
+                continue
+            quantity = Decimal(row["quantity"])
+            units, cost = balances.get(symbol, (Decimal(0), Decimal(0)))
+            if row["side"] == "BUY":
+                balances[symbol] = units + quantity, cost + quantity * Decimal(row["fill_price"])
+            elif quantity <= units:
+                remaining = units - quantity
+                balances[symbol] = remaining, cost * remaining / units
+            else:
+                unmatched.add(symbol)
+        invested = market_value = Decimal(0)
+        missing, stale, holdings = [], [], []
+        for symbol, (units, cost) in sorted(balances.items()):
+            if not units or symbol in unmatched:
+                continue
+            invested += cost
+            bars = history.get(symbol, {})
+            as_of = max((day for day in bars if day <= observed_day), default=None)
+            close = bars[as_of]["CLOSE"] if as_of is not None else None
+            value = units * close if close is not None else None
+            holdings.append({"symbol": symbol, "quantity": str(units), "average_cost": str(cost / units),
+                             "close": str(close) if close is not None else None,
+                             "close_date": str(as_of) if as_of is not None else None,
+                             "market_value": str(value) if value is not None else None,
+                             "unrealized": str(value - cost) if value is not None else None})
+            if as_of is None:
+                missing.append(symbol)
+            else:
+                if as_of < observed_day:
+                    stale.append(symbol)
+                market_value += value
+        return {"invested": str(invested), "market_value": str(market_value),
+                "unrealized": str(market_value - invested) if not missing and not unmatched else None,
+                "session": str(observed_day), "holdings": holdings, "missing": missing,
+                "stale": stale, "unmatched": sorted(unmatched)}
+
     def snapshot(self, state=None, expected=None, history=None):
         state = self.load() if state is None else state
         history = self.history(state) if history is None else history
@@ -475,6 +637,27 @@ class Dashboard:
         free = sorted(set(range(1, 26)) - slots.keys())
         ranked = sorted(symbol for symbol, signal in result["signals"].items() if signal["signal"] == "BUY")
         result["next_session_buy_signals"] = ranked
+        tradebook_fills = [
+            {"fill_date": trade["trade_date"], "symbol": trade["symbol"], "side": trade["trade_type"],
+             "slot_id": None, "quantity": trade["quantity"], "fill_price": trade["price"],
+             "trade_id": trade["trade_id"], "order_id": trade["order_id"], "origin": "TRADEBOOK",
+             "execution_time": trade.get("order_execution_time", "")}
+            for trade in self.tradebook_result(state)["trades"]
+        ]
+        fill_history = sorted(
+            [*tradebook_fills, *reversed(state["fills"])], key=lambda fill: fill["fill_date"], reverse=True
+        )
+        result["fill_history"] = []
+        total_bought = Decimal(0)
+        for fill in fill_history:
+            value = Decimal(fill["quantity"]) * Decimal(fill["fill_price"])
+            result["fill_history"].append({**fill, "trade_value": str(value)})
+            if fill["origin"] == "TRADEBOOK" and fill["side"] == "BUY":
+                total_bought += value
+        result["tradebook_buy_value"] = str(total_bought)
+        result["portfolio_summary"] = self.portfolio_summary(fill_history, history, available_day)
+        result["nav"] = self.nav_snapshot(state, history)
+        result["nav_sync"] = state.get("nav_sync")
         result.update(available_session=str(available_day), awaiting_session=day > available_day, free_slots=free, candidate_slot_assignments=dict(zip(ranked, free)),
                       buy_signals_over_capacity=ranked[len(free):], slots=slots,
                       favourites=sorted(state.get("favourites", self.series)),
@@ -497,7 +680,7 @@ class Dashboard:
 class Handler(BaseHTTPRequestHandler):
     dashboard = None
     calendar = None
-    static = {"/ledger": ("ledger.html", "text/html"), "/ledger.js": ("ledger.js", "text/javascript"),"/": ("index.html", "text/html"), "/universe": ("universe.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
+    static = {"/exit-strategy": ("exit-strategy.html", "text/html"),"/tradebook.js": ("tradebook.js", "text/javascript"),"/ledger": ("ledger.html", "text/html"), "/ledger.js": ("ledger.js", "text/javascript"),"/": ("index.html", "text/html"), "/universe": ("universe.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
               "/styles.css": ("styles.css", "text/css"), "/history-backfill": ("history-backfill.html", "text/html"),
               "/history-backfill.js": ("history-backfill.js", "text/javascript"), "/table-tools.js": ("table-tools.js", "text/javascript"),
               "/lag-review": ("lag-review.html", "text/html"), "/lag-review.js": ("lag-review.js", "text/javascript")}
@@ -553,6 +736,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(200, self.dashboard.backfill_tracker())
         elif self.path == "/api/lag-review":
             self.send_json(200, self.dashboard.lag_review())
+        elif self.path == "/api/tradebook":
+            self.send_json(200, self.dashboard.tradebook_result(self.dashboard.load()))
         elif self.path == "/api/demo":
             self.send_json(200, self.dashboard.demo())
         else:
@@ -561,7 +746,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.local_host():
             return
-        actions = {"/api/bhavcopy": self.dashboard.upload, "/api/ledger": self.dashboard.change_ledger, "/api/fills": self.dashboard.add_fill,
+        actions = {"/api/nav-sync": self.dashboard.sync_nav, "/api/tradebook": self.dashboard.import_tradebook, "/api/bhavcopy": self.dashboard.upload, "/api/ledger": self.dashboard.change_ledger, "/api/fills": self.dashboard.add_fill,
                    "/api/history-backfill": self.dashboard.import_backfill, "/api/favourites": self.dashboard.set_favourite, "/api/lag-review": self.dashboard.lag_review}
         if self.path not in actions:
             self.send_error(404)
@@ -574,7 +759,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Request must be between 1 byte and 64 MB.")
             value = json.loads(self.rfile.read(length))
             result = actions[self.path](value)
-            self.send_json(200, result if self.path in {"/api/lag-review", "/api/history-backfill"} else self.snapshot())
+            self.send_json(200, result if self.path in {"/api/lag-review", "/api/history-backfill", "/api/tradebook", "/api/nav-sync"} else self.snapshot())
         except (ValueError, TypeError, KeyError, InvalidOperation, BadZipFile, csv.Error) as error:
             self.send_json(400, {"error": str(error)})
 
@@ -585,6 +770,7 @@ if __name__ == "__main__":
     parser.add_argument("--state-dir", type=Path, default=STATE)
     args = parser.parse_args()
     Handler.dashboard = Dashboard(args.state_dir)
+    Handler.dashboard.initialize_nav_comparisons()
     try:
         calendar = Calendar(args.state_dir / "nse-cm-calendar.json")
     except (OSError, TypeError, ValueError):
@@ -593,4 +779,9 @@ if __name__ == "__main__":
     Handler.calendar = calendar
     with ThreadingHTTPServer(("127.0.0.1", args.port), Handler) as server:
         print(f"Local URL: http://127.0.0.1:{server.server_port}", flush=True)
-        server.serve_forever()
+        stopped = Event()
+        Thread(target=Handler.dashboard.daily_nav_sync, args=(stopped,), daemon=True).start()
+        try:
+            server.serve_forever()
+        finally:
+            stopped.set()

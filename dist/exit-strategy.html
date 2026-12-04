@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Exit Strategy · Suyash Trading Desk</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+  <script src="/table-tools.js" defer></script>
+</head>
+<body>
+  <header class="site-header"><div class="bar"><a href="/" class="brand"><span>6TF</span> Suyash Trading Desk</a><nav aria-label="Main navigation"><a href="/">Overview</a><a href="/universe">ETF Universe</a><a href="/lag-review">Lag Review</a><a href="/history-backfill">History Backfill</a><a href="/ledger">Ledger</a><a href="/exit-strategy" aria-current="page">Exit Strategy</a><a href="/account">Account</a></nav><span class="local">Local workspace</span></div></header>
+  <main>
+    <section class="intro">
+      <div><h1>Exit Strategy</h1><p>Review open holdings and legacy sell-all targets before placing any GTT in Kite.</p></div>
+      <a class="button-link secondary-button" href="/ledger">Open ledger</a>
+    </section>
+    <section class="panel" aria-labelledby="exit-holdings-title">
+      <div class="section-title"><h2 id="exit-holdings-title">Open holdings</h2><p id="exit-status" role="status">Loading holdings…</p></div>
+      <div class="scroll"><table data-filter-column="0" data-filter-label="ETF">
+        <thead><tr><th>ETF</th><th>Quantity</th><th>Average buy cost</th><th>Last close</th><th>Close date</th><th>Market value</th><th>Unrealized gain / loss</th></tr></thead>
+        <tbody id="exit-holdings"></tbody>
+      </table></div>
+    </section>
+    <section id="positions" class="panel">
+      <div class="section-title"><h2>Sell-all watch</h2><p>Copy the gross +6% target to set your own Kite GTT. The rule uses the highest purchase price in an open lot. Estimates use historical data.</p></div>
+      <div class="scroll"><table data-filter-column="6" data-filter-label="Status"><thead><tr><th scope="col">ETF</th><th scope="col">Open lots</th><th scope="col">Quantity</th><th scope="col">Highest fill</th><th scope="col">GTT target</th><th scope="col">Session high</th><th scope="col">Status</th><th scope="col">Estimated due date</th></tr></thead><tbody id="position-rows"></tbody></table></div>
+    </section>
+    <section class="demo" aria-labelledby="demo-title">
+      <div><p class="eyebrow">SELL-ALL EXAMPLE</p><h2 id="demo-title">Four lots, one exit target</h2><p>Sample fills, separate from your Kite ledger.</p><div id="demo-lots" class="chips"></div></div>
+      <div class="demo-result"><span>Sell-all target</span><strong id="demo-target">—</strong><small id="demo-formula"></small></div>
+    </section>
+  </main>
+</body>
+</html>

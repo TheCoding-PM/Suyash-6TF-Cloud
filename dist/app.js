@@ -1,10 +1,10 @@
 const byId = id => document.getElementById(id);
-const fillForm = byId('fill');
 const uploadForm = byId('upload');
 const currency = new Intl.NumberFormat('en-IN', {
-  style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 10,
+  style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 2,
 });
 const money = value => value == null ? '—' : currency.format(value);
+const decimals = new Intl.NumberFormat('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const indiaDate = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
 }).format(new Date());
@@ -92,26 +92,6 @@ function options(select, values, selected) {
   if (values.includes(selected)) select.value = selected;
 }
 
-function previewTarget() {
-  const controls = fillForm.elements;
-  const preview = byId('fill-target-preview');
-  const input = controls.fill_price.value.trim();
-  preview.hidden = controls.side.value !== 'BUY' || !/^\d{1,12}(?:\.\d{1,8})?$/.test(input);
-  if (preview.hidden) return;
-  const scaled = value => {
-    const [units, fraction = ''] = String(value).split('.');
-    return BigInt(units + fraction.padEnd(8, '0'));
-  };
-  const draft = scaled(input);
-  if (draft === 0n) { preview.hidden = true; return; }
-  const highest = Object.values(dashboard.slots)
-    .filter(lot => lot.symbol === controls.symbol.value)
-    .reduce((current, lot) => scaled(lot.fill_price) > current ? scaled(lot.fill_price) : current, draft);
-  const digits = (highest * 106n).toString().padStart(11, '0');
-  const exact = digits.slice(0, -10) + '.' + digits.slice(-10).replace(/0+$/, '').padEnd(2, '0');
-  preview.textContent = 'Sell-all target after this BUY: ₹' + exact;
-}
-
 function targetCell(price) {
   const box = element('div', '', 'target-cell');
   box.append(element('strong', money(price)));
@@ -156,34 +136,6 @@ function timingCell(timing) {
   return box;
 }
 
-function refreshFillForm(preferredSlot) {
-  const controls = fillForm.elements;
-  const existing = controls.origin.value === 'EXISTING';
-  if (existing) controls.side.value = 'BUY';
-  byId('fill-side').hidden = existing;
-  byId('fill-help').textContent = existing
-    ? 'Enter the original purchase date, price per unit, and quantity you still own. Add each purchase lot separately.'
-    : 'Use the details of a confirmed BUY or SELL from Kite.';
-  byId('fill-date-label').textContent = existing ? 'Original purchase date' : 'Trade date';
-  byId('fill-price-label').textContent = existing ? 'Original price per unit (₹)' : 'Fill price per unit (₹)';
-  byId('fill-id-label').textContent = existing ? 'Reference (optional)' : 'Kite trade ID';
-  byId('fill-submit').textContent = existing ? 'Add holding' : 'Record fill';
-  controls.trade_id.required = !existing;
-  const selling = controls.side.value === 'SELL';
-  const free = dashboard.free_slots.map(String);
-  if (existing) {
-    const used = new Set(dashboard.fills.map(fill => String(fill.slot_id)));
-    free.sort((left, right) => Number(used.has(left)) - Number(used.has(right)));
-  }
-  const slots = selling ? Object.keys(dashboard.slots) : free;
-  options(controls.slot_id, slots, preferredSlot ?? controls.slot_id.value);
-  const lot = dashboard.slots[controls.slot_id.value];
-  const symbols = selling ? (lot ? [lot.symbol] : []) : Object.keys(dashboard.signals);
-  options(controls.symbol, symbols, controls.symbol.value);
-  fillForm.querySelector('button').disabled = !slots.length;
-  previewTarget();
-}
-
 function renderImport(imported) {
   byId('last-import').textContent = timestamp(imported?.at);
   byId('import-trigger').textContent = imported?.trigger ?? '';
@@ -210,6 +162,8 @@ function renderUniverse(data) {
   const query = byId('etf-search').value.trim().toUpperCase();
   const status = byId('etf-filter').value;
   byId('favourites-filter').closest('label').hidden = Boolean(data.read_only);
+  byId('sync-nav').hidden = Boolean(data.read_only);
+  document.querySelectorAll('[data-admin-only]').forEach(node => { node.hidden = Boolean(data.read_only); });
   const favouritesFilter = data.read_only ? '' : byId('favourites-filter').value;
   const favourites = new Set(data.favourites);
   const entries = Object.entries(data.signals);
@@ -217,13 +171,14 @@ function renderUniverse(data) {
     && (!favouritesFilter || favourites.has(symbol) === (favouritesFilter === 'yes'))
     && (symbol + ' ' + data.etf_names[symbol]).toUpperCase().includes(query));
   byId('universe-count').textContent = matches.length + ' of ' + entries.length + ' ETFs · ' + data.session;
+  byId('nav-status').textContent = Object.keys(data.nav).length + ' of ' + entries.length + ' ETFs with saved NAV'
+    + (data.nav_sync ? ' · last synced ' + timestamp(data.nav_sync.at) : '');
   table('universe-rows', matches.map(([symbol, signal]) => {
     const cells = signalCells(symbol, signal);
     const name = element('div', data.etf_names[symbol], 'etf-name');
     const title = element('div', '');
     title.append(cells[0], name);
     cells[0] = title;
-    if (data.read_only) return ['—', ...cells, signal.history_sessions];
     const saved = favourites.has(symbol);
     const heart = element('button', saved ? '♥' : '♡', 'heart');
     heart.type = 'button';
@@ -239,8 +194,11 @@ function renderUniverse(data) {
       const replacement = [...document.querySelectorAll('[data-favourite]')].find(button => button.dataset.favourite === symbol);
       (replacement || byId('favourites-filter')).focus();
     });
-    return [heart, ...cells, signal.history_sessions];
-  }), 'No ETFs match these filters.', 8);
+    const nav = data.nav[symbol];
+    const gap = nav?.premium_pct == null ? '—' : decimals.format(nav.premium_pct) + '%';
+    return [data.read_only ? '—' : heart, ...cells, signal.history_sessions, money(nav?.nav), nav?.date ?? '—',
+      money(nav?.close), nav?.status ?? '—', money(nav?.difference), gap];
+  }), 'No ETFs match these filters.', 14);
 }
 
 async function setFavourite(symbol, selected) {
@@ -278,16 +236,63 @@ function renderSignals(data) {
     });
     return [...signalCells(symbol, data.signals[symbol]), remove];
   }), 'Add an ETF to see its daily signal here.', 7);
+  renderBuySignals(data);
+}
+
+function buySymbols(data, sort) {
+  if (sort !== 'nav') return data.next_session_buy_signals;
+  const score = symbol => {
+    const value = data.nav?.[symbol]?.premium_pct;
+    return value == null ? Infinity : Number(value);
+  };
+  return [...data.next_session_buy_signals].sort((left, right) => score(left) - score(right));
+}
+
+function buyNavCell(nav, session) {
+  if (nav?.premium_pct == null) return '—';
+  const value = Number(nav.premium_pct);
+  const signed = value > 0 ? '+' : '';
+  const tone = value < 0 ? 'buy' : value > 0 ? 'pending' : 'muted';
+  const cell = element('div', '');
+  cell.append(badge(signed + decimals.format(value) + '% · ' + nav.status, tone),
+    element('small', nav.date + (nav.date === session ? '' : ' · Earlier session')));
+  return cell;
+}
+
+function renderBuySignals(data) {
   byId('passing-detail').textContent = 'For ' + (data.next_buy_session || 'the next session') + ' · based on the ' + data.session + ' close';
-  table('passing-rows', data.next_session_buy_signals.map(symbol => {
+  table('passing-rows', buySymbols(data, byId('buy-sort').value).map(symbol => {
     const estimate = data.buy_estimates?.[symbol];
     return [...signalCells(symbol, data.signals[symbol]),
-      money(estimate?.indicative_target), timingCell(estimate?.timing_estimate)];
-  }), data.awaiting_session ? 'Awaiting final Bhavcopy.' : 'No qualified pair triggered a BUY for this session.', 8);
+      buyNavCell(data.nav?.[symbol], data.session), money(estimate?.indicative_target), timingCell(estimate?.timing_estimate)];
+  }), data.awaiting_session ? 'Awaiting final Bhavcopy.' : 'No qualified pair triggered a BUY for this session.', 9);
+}
+
+function renderExit(data) {
+  const portfolio = data.portfolio_summary;
+  const messages = ['Latest saved session ' + portfolio.session];
+  if (portfolio.missing.length) messages.push('No saved close for ' + portfolio.missing.join(', '));
+  if (portfolio.stale.length) messages.push('Earlier closes for ' + portfolio.stale.join(', '));
+  if (portfolio.unmatched.length) messages.push('Missing purchase history for ' + portfolio.unmatched.join(', '));
+  byId('exit-status').textContent = messages.join(' · ');
+  table('exit-holdings', portfolio.holdings.map(holding => [
+    element('strong', holding.symbol), decimals.format(holding.quantity), money(holding.average_cost),
+    money(holding.close), holding.close_date ?? '—', money(holding.market_value), money(holding.unrealized),
+  ]), 'Upload a Tradebook CSV or add fills in the ledger to see your open holdings.', 7);
+  table('position-rows', Object.entries(data.positions).map(([symbol, position]) => [
+    element('strong', symbol), position.open_lots, decimals.format(position.quantity), money(position.highest_fill_price),
+    targetCell(position.sell_all_target), money(position.session_high), badge(...targetLabels[position.target_status]),
+    timingCell(position.timing_estimate),
+  ]), 'No legacy lots with a sell-all target. Tradebook holdings are shown above.', 8);
+  refreshDueCountdowns();
 }
 
 function render(data) {
   dashboard = data;
+  if (byId('exit-holdings')) {
+    renderExit(data);
+    return;
+  }
   if (byId('universe-rows')) {
     renderUniverse(data);
     return;
@@ -298,38 +303,18 @@ function render(data) {
   renderImport(data.last_import);
   if (!uploadForm.elements.session.value) uploadForm.elements.session.value = data.session;
   byId('buy-count').textContent = data.awaiting_session ? '—' : data.next_session_buy_signals.length;
-  byId('free-count').textContent = data.free_slots.length + ' / 25';
-  byId('occupied').textContent = (25 - data.free_slots.length) + ' occupied';
+  const portfolio = data.portfolio_summary;
+  byId('overview-value').textContent = money(portfolio.market_value);
+  byId('overview-invested').textContent = money(portfolio.invested) + ' invested · ' + portfolio.session
+    + (portfolio.missing.length || portfolio.unmatched.length ? ' · partial data' : '');
   renderSignals(data);
-  table('position-rows', Object.entries(data.positions).map(([symbol, position]) => [
-    element('strong', symbol), position.open_lots, position.quantity, money(position.highest_fill_price),
-    targetCell(position.sell_all_target), money(position.session_high), badge(...targetLabels[position.target_status]),
-    timingCell(position.timing_estimate),
-  ]), 'Record a buy or add a holding to see its sell-all target.', 8);
-  byId('ledger-slot-summary').textContent = data.free_slots.length + ' free · ' + (25 - data.free_slots.length) + ' occupied';
-  byId('slots').replaceChildren(...Array.from({length: 25}, (_, index) => {
-    const slot = index + 1;
-    const lot = data.slots[slot];
-    const button = element('button', '', 'slot' + (lot ? ' occupied' : ''));
-    button.type = 'button';
-    button.append(element('span', 'Slot ' + String(slot).padStart(2, '0')),
-      element('strong', lot?.symbol ?? 'Free'));
-    if (lot) button.append(element('small', lot.quantity + ' × ' + money(lot.fill_price)));
-    button.addEventListener('click', () => {
-      if (lot) fillForm.elements.origin.value = 'KITE';
-      fillForm.elements.side.value = lot ? 'SELL' : 'BUY';
-      refreshFillForm(String(slot));
-      fillForm.elements.fill_price.focus();
-    });
-    return button;
-  }));
-  byId('fill-count').textContent = '(' + data.fills.length + ')';
-  table('fill-rows', [...data.fills].reverse().map(fill => [
+  byId('tradebook-buy-value').textContent = money(data.tradebook_buy_value);
+  byId('fill-count').textContent = '(' + data.fill_history.length + ')';
+  table('fill-rows', data.fill_history.map(fill => [
     fill.fill_date, fill.trade_id, badge(fill.side, fill.side === 'BUY' ? 'buy' : 'sell'),
-    fill.slot_id, fill.symbol, money(fill.fill_price), fill.quantity,
-    fill.origin === 'EXISTING' ? 'Existing holding' : 'Kite fill',
+    fill.symbol, money(fill.fill_price), decimals.format(fill.quantity), money(fill.trade_value),
+    fill.origin === 'TRADEBOOK' ? 'Zerodha CSV' : fill.origin === 'EXISTING' ? 'Existing holding' : 'Kite fill',
   ]), 'No holdings or fills recorded.', 8);
-  refreshFillForm();
   refreshDueCountdowns();
 }
 
@@ -360,13 +345,15 @@ function handleSubmit(form, messageId, task) {
     } finally {
       ++refreshVersion;
       button.disabled = false;
-      if (form === fillForm && dashboard) refreshFillForm();
     }
   });
 }
 
 if (uploadForm) {
   const bhavcopyInput = byId('bhavcopy');
+  byId('buy-sort').addEventListener('change', () => {
+    if (dashboard) renderBuySignals(dashboard);
+  });
   handleSubmit(uploadForm, 'upload-message', async () => {
     const files = [...bhavcopyInput.files];
     const session = uploadForm.elements.session.value;
@@ -375,26 +362,6 @@ if (uploadForm) {
     message('upload-message', 'Imported ' + files.length + (files.length === 1 ? ' file.' : ' files.'));
   });
 
-  handleSubmit(fillForm, 'fill-message', async () => {
-    const fill = Object.fromEntries(new FormData(fillForm));
-    render(await api('/api/fills', fill));
-    for (const key of ['trade_id', 'fill_price', 'quantity']) fillForm.elements[key].value = '';
-    message('fill-message', fill.origin === 'EXISTING' ? 'Existing holding added to the portfolio.' : 'Confirmed Kite fill recorded.');
-  });
-
-  fillForm.elements.fill_date.value = indiaDate;
-  fillForm.elements.fill_date.max = indiaDate;
-  for (const mode of fillForm.elements.origin) {
-    mode.addEventListener('change', () => {
-      fillForm.elements.trade_id.value = '';
-      if (dashboard) refreshFillForm('');
-    });
-  }
-  fillForm.elements.fill_price.addEventListener('input', () => dashboard && previewTarget());
-  fillForm.elements.symbol.addEventListener('change', () => dashboard && previewTarget());
-  for (const control of ['side', 'slot_id']) {
-    fillForm.elements[control].addEventListener('change', () => refreshFillForm());
-  }
   byId('favourite-form').addEventListener('submit', async event => {
     event.preventDefault();
     const button = event.currentTarget.querySelector('button');
@@ -404,15 +371,34 @@ if (uploadForm) {
   });
 
   try {
+    render(await api('/api/dashboard'));
+  } catch (error) {
+    message('upload-message', 'Could not load the dashboard. ' + error.message, true);
+  }
+} else if (byId('exit-holdings')) {
+  try {
     const [data, demo] = await Promise.all([api('/api/dashboard'), api('/api/demo')]);
     render(data);
     byId('demo-lots').replaceChildren(...demo.lots.map(lot => element('span', money(lot.fill_price))));
     byId('demo-target').textContent = money(demo.sell_all_target);
     byId('demo-formula').textContent = money(demo.highest_fill_price) + ' highest fill × 1.06';
   } catch (error) {
-    message('upload-message', 'Could not load the dashboard. ' + error.message, true);
+    byId('exit-status').textContent = error.message;
   }
 } else {
+  byId('sync-nav').addEventListener('click', async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    byId('nav-status').textContent = 'Downloading NAVs…';
+    try {
+      await api('/api/nav-sync', {});
+      render(await api('/api/dashboard'));
+    } catch (error) {
+      byId('nav-status').textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
   for (const id of ['etf-search', 'etf-filter', 'favourites-filter']) {
     byId(id).addEventListener('input', () => {
       if (dashboard) renderUniverse(dashboard);

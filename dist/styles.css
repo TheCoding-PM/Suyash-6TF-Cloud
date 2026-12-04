@@ -214,7 +214,7 @@ nav { flex-wrap: wrap; }
 }
 .upload-form-simple { grid-template-columns: minmax(15rem, 28rem) auto; }
 .control { display: grid; gap: 5px; min-width: 0; }
-.control input, .table-tools input, .table-tools select, .fields input, .fields select,
+.control input, .control select, .table-tools input, .table-tools select, .fields input, .fields select,
 .universe-filters input, .universe-filters select, .favourite-form select {
   min-width: 0;
   min-height: var(--control-height);

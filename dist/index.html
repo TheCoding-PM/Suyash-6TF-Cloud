@@ -7,18 +7,19 @@
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
   <script src="/table-tools.js" defer></script>
+  <script src="/tradebook.js" defer></script>
 </head>
 <body>
-  <header class="site-header"><div class="bar"><a href="/" class="brand"><span>6TF</span> Suyash Trading Desk</a><nav aria-label="Main navigation"><a href="/" aria-current="page">Overview</a><a href="/universe">ETF Universe</a><a href="/lag-review">Lag Review</a><a href="/history-backfill">History Backfill</a><a href="/ledger">Ledger</a><a href="/admin">Manage users</a><a href="/account">Account</a></nav><span class="local">Local workspace</span></div></header>
+  <header class="site-header"><div class="bar"><a href="/" class="brand"><span>6TF</span> Suyash Trading Desk</a><nav aria-label="Main navigation"><a href="/" aria-current="page">Overview</a><a href="/universe">ETF Universe</a><a href="/lag-review">Lag Review</a><a href="/history-backfill">History Backfill</a><a href="/ledger">Ledger</a><a href="/exit-strategy">Exit Strategy</a><a href="/admin">Manage users</a><a href="/account">Account</a></nav><span class="local">Local workspace</span></div></header>
   <main>
     <section class="intro">
       <div><p class="eyebrow">NSE ETF STRATEGY</p><h1>Trading overview</h1><p>Next-session ETF signals, exit targets, and confirmed Kite fills.</p></div>
-      <nav class="jump-links" aria-label="Overview shortcuts"><a href="#signals">Favourites</a><a href="#positions">Positions</a><a href="#ledger">Trade ledger</a><a href="/admin">Manage users</a><a href="/account">Account</a></nav>
+      <nav class="jump-links" aria-label="Overview shortcuts"><a href="#signals">Favourites</a><a href="/exit-strategy">Exit Strategy</a><a class="button-link secondary-button" href="#previous-trades">Upload Zerodha CSV</a><a href="#ledger">Trade ledger</a></nav>
     </section>
     <section class="metrics" aria-label="Trading overview metrics">
       <div><span>Latest market session</span><strong id="session">—</strong><small id="source"></small></div>
       <div><span>Next-session BUY</span><strong id="buy-count">—</strong><small>Based on the latest session close</small></div>
-      <div><span>Free slots</span><strong id="free-count">—</strong><small id="occupied"></small></div>
+      <div><span>Portfolio value</span><strong id="overview-value">—</strong><small id="overview-invested"></small></div>
     </section>
     <section class="panel feed" aria-labelledby="feed-title">
       <div class="section-title">
@@ -42,8 +43,13 @@
       </dl>
     </section>
     <section class="panel" aria-labelledby="passing-title">
-      <div class="section-title"><h2 id="passing-title">Next-session BUYs</h2><p id="passing-detail"></p><p>Targets use the latest close as the estimated fill. Set your GTT using the confirmed fill.</p></div>
-      <div class="scroll"><table data-filter-column="1" data-filter-label="Grade"><thead><tr><th scope="col">ETF</th><th scope="col">Signal</th><th scope="col">Close</th><th scope="col">SMA 50</th><th scope="col">RSI 14</th><th scope="col">Qualified pair triggers</th><th scope="col">Indicative +6% target</th><th scope="col">Estimated due date</th></tr></thead><tbody id="passing-rows"></tbody></table></div>
+      <div class="section-title section-actions">
+        <div><h2 id="passing-title">Next-session BUYs</h2><p id="passing-detail"></p><p>NAV differences compare the NSE close and NAV on the date shown. Set your GTT using the confirmed fill.</p></div>
+        <label class="control">Sort BUYs
+          <select id="buy-sort"><option value="signal">Signal grade, then lowest RSI</option><option value="nav">Largest NAV discount first</option></select>
+        </label>
+      </div>
+      <div class="scroll"><table data-filter-column="1" data-filter-label="Grade"><thead><tr><th scope="col">ETF</th><th scope="col">Signal</th><th scope="col">Close</th><th scope="col">SMA 50</th><th scope="col">RSI 14</th><th scope="col">Qualified pair triggers</th><th scope="col">NAV premium / discount</th><th scope="col">Indicative +6% target</th><th scope="col">Estimated due date</th></tr></thead><tbody id="passing-rows"></tbody></table></div>
     </section>
     <section id="signals" class="panel">
       <div class="section-title signal-heading">
@@ -56,43 +62,27 @@
       <p id="favourite-message" class="message inset" role="status" hidden></p>
       <div class="scroll"><table data-filter-column="1" data-filter-label="Signal"><thead><tr><th scope="col">ETF</th><th scope="col">Signal</th><th scope="col">Close</th><th scope="col">SMA 50</th><th scope="col">RSI 14</th><th scope="col">Qualified pair triggers</th><th scope="col">Favourite</th></tr></thead><tbody id="signal-rows"></tbody></table></div>
     </section>
-    <section id="positions" class="panel">
-      <div class="section-title"><h2>Sell-all watch</h2><p>Copy the gross +6% target to set your own Kite GTT. Timing is a guide from the May–September 2026 replay, based on successful BUYs and measured from the highest-priced open lot.</p></div>
-      <div class="scroll"><table data-filter-column="6" data-filter-label="Status"><thead><tr><th scope="col">ETF</th><th scope="col">Open lots</th><th scope="col">Quantity</th><th scope="col">Highest fill</th><th scope="col">GTT target</th><th scope="col">Session high</th><th scope="col">Status</th><th scope="col">Estimated due date</th></tr></thead><tbody id="position-rows"></tbody></table></div>
+    <section id="previous-trades" class="panel" aria-labelledby="previous-trades-title">
+      <div class="section-title">
+        <h2 id="previous-trades-title">Previous trades</h2>
+        <p>Upload your Zerodha Equity Tradebook CSV. Overlapping exports keep one copy of each fill.</p>
+      </div>
+      <form id="tradebook-upload" class="panel-form upload-form upload-form-simple">
+        <label class="control">Equity Tradebook CSV<input id="tradebook-file" type="file" accept=".csv" required></label>
+        <button type="submit">Upload Tradebook</button>
+      </form>
+      <p id="tradebook-status" class="message inset" role="status"></p>
+      <div class="scroll"><table data-filter-column="2" data-filter-label="Side">
+        <thead><tr><th scope="col">Trade date</th><th scope="col">Symbol</th><th scope="col">Side</th><th scope="col">Quantity</th><th scope="col">Fill price (₹)</th><th scope="col">Exchange</th><th scope="col">Order ID</th><th scope="col">Trade ID</th></tr></thead>
+        <tbody id="tradebook-rows"></tbody>
+      </table></div>
     </section>
     <section id="ledger" class="panel">
-      <div class="section-title section-actions"><div><h2>Portfolio ledger</h2><p>Add holdings you already own or record a confirmed Kite trade. Each open lot uses one of your 25 slots.</p></div><a class="button-link secondary-button" href="/ledger">Manage ledger</a></div>
-      <div class="ledger">
-        <div class="slot-overview"><h3>Portfolio slots</h3><p id="ledger-slot-summary"></p>
-          <div id="slots" class="slots" aria-label="All 25 slots"></div>
-        </div>
-        <form id="fill">
-          <fieldset class="fill-mode">
-            <legend>What are you adding?</legend>
-            <label><input type="radio" name="origin" value="KITE" checked> Record Kite fill</label>
-            <label><input type="radio" name="origin" value="EXISTING"> Add existing holding</label>
-          </fieldset>
-          <p id="fill-help" class="fill-help"></p>
-          <div class="fields">
-            <label id="fill-side">Side<select name="side"><option>BUY</option><option>SELL</option></select></label>
-            <label>Slot<select name="slot_id" required></select></label>
-            <label>ETF<select name="symbol" required></select></label>
-            <label><span id="fill-date-label">Trade date</span><input name="fill_date" type="date" required></label>
-            <label><span id="fill-price-label">Fill price (₹)</span><input name="fill_price" inputmode="decimal" required></label>
-            <label>Quantity<input name="quantity" inputmode="decimal" required></label>
-            <label class="wide"><span id="fill-id-label">Kite trade ID</span><input name="trade_id" maxlength="80" required></label>
-          </div>
-          <output id="fill-target-preview" class="fill-help" aria-live="polite" hidden></output>
-          <button id="fill-submit">Record fill</button><p id="fill-message" class="message" role="status" hidden></p>
-        </form>
-      </div>
+      <div class="section-title section-actions"><div><h2>Portfolio ledger</h2><p>View recorded fills and imported Zerodha trades.</p></div><a class="button-link secondary-button" href="/ledger">Manage ledger</a></div>
       <details><summary>Holding and fill history <span id="fill-count"></span></summary>
-        <div class="scroll"><table data-filter-column="2" data-filter-label="Side"><thead><tr><th scope="col">Date</th><th scope="col">Reference</th><th scope="col">Side</th><th scope="col">Slot</th><th scope="col">ETF</th><th scope="col">Price</th><th scope="col">Quantity</th><th scope="col">Source</th></tr></thead><tbody id="fill-rows"></tbody></table></div>
+        <p class="inset">Total spent on Zerodha BUYs before charges <strong id="tradebook-buy-value">—</strong></p>
+        <div class="scroll"><table data-filter-column="2" data-filter-label="Side"><thead><tr><th scope="col">Date</th><th scope="col">Reference</th><th scope="col">Side</th><th scope="col">ETF</th><th scope="col">Price</th><th scope="col">Quantity</th><th scope="col">Trade value</th><th scope="col">Source</th></tr></thead><tbody id="fill-rows"></tbody></table></div>
       </details>
-    </section>
-    <section class="demo" aria-labelledby="demo-title">
-      <div><p class="eyebrow">SELL-ALL EXAMPLE</p><h2 id="demo-title">Four lots, one exit target</h2><p>Sample fills, separate from your Kite ledger.</p><div id="demo-lots" class="chips"></div></div>
-      <div class="demo-result"><span>Sell-all target</span><strong id="demo-target">—</strong><small id="demo-formula"></small></div>
     </section>
   </main>
 </body>

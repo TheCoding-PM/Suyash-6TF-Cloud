@@ -6,6 +6,7 @@ import os
 from http.cookies import SimpleCookie, CookieError
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from threading import Event, Thread
 from urllib.parse import urlsplit
 
 from accounts import Accounts
@@ -17,7 +18,7 @@ class ProtectedHandler(Handler):
               "/account": ("account.html", "text/html"), "/admin": ("admin.html", "text/html"),
               "/auth.js": ("auth.js", "text/javascript")}
     public_assets = {"/styles.css", "/auth.js"}
-    private_pages = {"/", "/ledger", "/lag-review", "/history-backfill", "/admin"}
+    private_pages = {"/", "/ledger", "/lag-review", "/history-backfill", "/exit-strategy", "/admin"}
     member_routes = {"/universe", "/app.js", "/table-tools.js", "/api/dashboard"}
 
     def send_content(self, status, content, content_type):
@@ -71,7 +72,7 @@ class ProtectedHandler(Handler):
         state = self.dashboard.load()
         expected = self.calendar.latest_due(self.server.clock())
         result = self.dashboard.snapshot({**state, "fills": [], "favourites": []}, expected)
-        return {"read_only": True, **{key: result[key] for key in ("signals", "session", "etf_names", "favourites")}}
+        return {"read_only": True, **{key: result[key] for key in ("signals", "session", "etf_names", "favourites", "nav", "nav_sync")}}
 
     def do_GET(self):
         if self.path == "/healthz":
@@ -188,6 +189,7 @@ def main():
             or origin.scheme not in {"http", "https"} or (public_origin and origin.scheme != "https")):
         parser.error("Use an HTTPS origin such as https://etf.example.com with no trailing slash.")
     ProtectedHandler.dashboard = HostedDashboard(args.state_dir, dsn) if dsn else Dashboard(args.state_dir)
+    ProtectedHandler.dashboard.initialize_nav_comparisons()
     ProtectedHandler.calendar = Calendar(args.state_dir / "nse-cm-calendar.json")
     bind = "0.0.0.0" if render_host else "127.0.0.1"
     port = int(os.environ.get("PORT", args.port)) if render_host else args.port
@@ -196,7 +198,12 @@ def main():
         server.accounts = accounts
         server.clock = now_ist
         print(f"Dashboard origin: {origin.geturl()}", flush=True)
-        server.serve_forever()
+        stopped = Event()
+        Thread(target=ProtectedHandler.dashboard.daily_nav_sync, args=(stopped,), daemon=True).start()
+        try:
+            server.serve_forever()
+        finally:
+            stopped.set()
 
 
 if __name__ == "__main__":

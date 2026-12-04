@@ -1,0 +1,9 @@
+# Prompt — ETF NAV and premium research
+
+Work from `nav_feed.py`, `dashboard.py`, and the ETF Universe and Next-session BUYs views. NAV is an end-of-day fund value sourced from MFAPI, and iNAV is a separate intraday estimate. Keep both distinct from exchange prices. Use the MFAPI bulk latest endpoint for daily sync and verify each fund by ISIN. The local service checks after 11:30 p.m. IST and catches up when it starts. Keep the manual Refresh NAVs control for the administrator. A sleeping host cannot be assumed to run the scheduled check.
+
+Store each NAV by ISIN and date, then persist the derived comparisons by symbol and date. Compute the rupee difference as NSE close minus same-day NAV. Compute the percentage as that difference divided by NAV, multiplied by 100. Label positive differences Premium, negatives Discount, and exact zero At NAV. Leave comparisons blank when either value is missing. Refresh them after a NAV sync or a price import. Preserve numeric precision in storage and show two decimal places.
+
+Next-session BUYs show the comparison date and flag earlier-session NAVs. Preserve the existing default order of grade, then lowest RSI, then earliest estimated due date. The optional descending-discount sort is for viewing. The live BUY rules do not include a NAV cap.
+
+If asked to test a cap, compare +0.25% and +0.50% against the uncapped baseline as research hypotheses. Neither threshold has been validated or approved as a live rule. For an end-of-day test, use only the same-date closing NAV available before the next buy. A test of an execution cap needs timestamped ask and iNAV data. Avoid treating previous close versus end-of-day NAV as the live ask premium. Show missing coverage, fills rejected, missed successful trades, and realized and unrealized results on identical dates. Include plausible spread and cost assumptions if available.

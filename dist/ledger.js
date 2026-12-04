@@ -2,6 +2,8 @@ const editor = document.getElementById('editor');
 const statusMessage = document.getElementById('ledger-status');
 const save = document.getElementById('save-fill');
 const cancel = document.getElementById('cancel-edit');
+const add = document.getElementById('add-fill');
+const editorPanel = document.getElementById('editor-panel');
 let data;
 let editing;
 let busy = false;
@@ -17,18 +19,20 @@ async function request(change) {
   return result;
 }
 
-function setEditing(fill) {
+function setEditing(fill, open = Boolean(fill)) {
+  editorPanel.hidden = !open;
+  add.setAttribute('aria-expanded', String(open));
   editing = fill;
   editor.reset();
   document.getElementById('editor-title').textContent = fill ? 'Edit fill' : 'Add a fill';
   save.textContent = fill ? 'Save changes' : 'Add fill';
-  cancel.hidden = !fill;
+  cancel.hidden = !open;
   if (fill) {
     for (const [name, value] of Object.entries(fill)) {
       if (editor.elements.namedItem(name)) editor.elements[name].value = value;
     }
-    editor.elements.fill_date.focus();
   }
+  if (open) editor.elements.fill_date.focus();
 }
 
 function button(label, action) {
@@ -40,12 +44,36 @@ function button(label, action) {
   return control;
 }
 
+const money = new Intl.NumberFormat('en-IN', {style: 'currency', currency: 'INR'});
+const decimals = new Intl.NumberFormat('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+function renderPortfolio(portfolio) {
+  document.getElementById('portfolio-invested').textContent = money.format(portfolio.invested);
+  document.getElementById('portfolio-value').textContent = money.format(portfolio.market_value);
+  document.getElementById('portfolio-date').textContent = 'Latest saved session: ' + portfolio.session;
+  document.getElementById('portfolio-gain').textContent =
+    portfolio.unrealized == null ? '—' : money.format(portfolio.unrealized);
+  document.getElementById('portfolio-note').textContent = [
+    portfolio.stale.length ? 'Earlier closes used for ' + portfolio.stale.join(', ') + '.' : '',
+    portfolio.missing.length ? 'Valuation excludes ETFs without a saved close: ' + portfolio.missing.join(', ') + '.' : '',
+    portfolio.unmatched.length ? 'Totals exclude trades with missing purchase history: ' + portfolio.unmatched.join(', ') + '.' : '',
+  ].filter(Boolean).join(' ');
+}
+
 function render() {
-  const rows = [...data.fills].reverse().map(fill => {
+  document.getElementById('tradebook-buy-value').textContent = money.format(data.tradebook_buy_value);
+  const rows = data.fill_history.map(({trade_value, ...fill}) => {
+    const imported = fill.origin === 'TRADEBOOK';
     const row = document.createElement('tr');
-    for (const value of [fill.fill_date, fill.symbol, fill.side, fill.slot_id, fill.quantity,
-      fill.fill_price, fill.charges ?? '0', fill.trade_id, fill.origin === 'EXISTING' ? 'Existing holding' : 'Kite', fill.notes || '—']) {
+    for (const value of [fill.fill_date, fill.symbol, fill.side, decimals.format(fill.quantity),
+      decimals.format(fill.fill_price), money.format(trade_value), imported ? '—' : decimals.format(fill.charges ?? 0), fill.trade_id,
+      imported ? 'Zerodha CSV' : fill.origin === 'EXISTING' ? 'Existing holding' : 'Kite',
+      imported ? 'Order #' + fill.order_id : fill.notes || '—' ]) {
       row.insertCell().textContent = value;
+    }
+    if (imported) {
+      row.insertCell().textContent = '—';
+      return row;
     }
     const actions = document.createElement('div');
     actions.className = 'action-row';
@@ -67,7 +95,8 @@ function render() {
   }
   document.getElementById('ledger-rows').replaceChildren(...rows);
   document.getElementById('portfolio-status').textContent =
-    data.fills.length + ' fills · ' + data.free_slots.length + ' of 25 slots free';
+    data.fill_history.length + ' fills in history';
+  renderPortfolio(data.portfolio_summary);
   const symbols = Object.keys(data.signals).sort();
   editor.elements.symbol.replaceChildren(new Option('Choose ETF', ''), ...symbols.map(symbol => new Option(symbol)));
 }
@@ -92,10 +121,12 @@ async function mutate(change, success) {
 editor.addEventListener('submit', event => {
   event.preventDefault();
   const fill = Object.fromEntries(new FormData(editor));
+  if (editing?.slot_id != null) fill.slot_id = editing.slot_id;
   mutate(editing ? {action: 'update', original_id: editing.trade_id, original: editing, fill}
     : {action: 'create', fill}, editing ? 'Fill updated.' : 'Fill added.');
 });
-cancel.addEventListener('click', () => setEditing());
+add.addEventListener('click', () => setEditing(undefined, editorPanel.hidden));
+cancel.addEventListener('click', () => { setEditing(); add.focus(); });
 document.getElementById('export-ledger').addEventListener('click', () => {
   if (!data) return;
   const file = new Blob([JSON.stringify({version: 1, fills: data.fills}, null, 2)], {type: 'application/json'});

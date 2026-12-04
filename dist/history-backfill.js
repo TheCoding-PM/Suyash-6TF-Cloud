@@ -28,7 +28,7 @@ async function refresh(files) {
   body.replaceChildren(...result.rows.map(row => {
     const tr = document.createElement('tr');
     const attempt = row.last_import;
-    for (const val of [row.rank, row.symbol, row.turnover == null ? null : Number(row.turnover).toLocaleString('en-IN', {maximumFractionDigits: 0}),
+    for (const val of [row.rank, row.symbol, row.turnover == null ? null : Number(row.turnover).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2}),
       row.bars, row.first, row.latest, row.coverage, attempt.error || (attempt.status && (attempt.status + ' · ' + (attempt.added || 0) + ' added'))]) {
       const td = document.createElement('td'); td.textContent = val ?? '—'; tr.append(td);
     }

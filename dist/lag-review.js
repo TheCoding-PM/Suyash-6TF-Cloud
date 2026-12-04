@@ -22,7 +22,7 @@ async function request(value) {
     const results = document.getElementById('results');
     results.replaceChildren(...draft.summary.map(row => {
       const tr = document.createElement('tr');
-      const precis = (hits, misses) => (hits + misses ? (100 * hits / (hits + misses)).toFixed(1) + '%' : '—');
+      const precis = (hits, misses) => (hits + misses ? (100 * hits / (hits + misses)).toFixed(2) + '%' : '—');
       for (const value of [row.symbol, row.entries || 'No eligible entries', row.cutoff || '—', row.old + ' → ' + row.new,
         ...['baseline', 'active', 'candidate'].map(key =>
           row.entries ? row[key + '_hits'] + ' / ' + row[key + '_false'] + ' · ' +

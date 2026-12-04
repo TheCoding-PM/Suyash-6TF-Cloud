@@ -31,11 +31,11 @@ def install():
             shutil.copyfile(old, new)
             new.chmod(0o600)
     files = ("dashboard.py", "suyash_6tf_daily.py", "market_calendar.py",
-             "lag_policy.py", "history_backfill.py", "history-ranking.json",
+             "lag_policy.py", "history_backfill.py", "tradebook.py", "nav_feed.py", "history-ranking.json",
              "dist/history-backfill.html", "dist/history-backfill.js", "lag_history.csv", "target-timing.json", "Suyash_6TF_Multiple_Lag_Sets.csv",
-             "dist/lag-review.html", "dist/lag-review.js", "dist/ledger.html", "dist/ledger.js",
+             "dist/exit-strategy.html", "dist/lag-review.html", "dist/lag-review.js", "dist/ledger.html", "dist/ledger.js",
              "nse-cm-calendar.json", "nse-etf-securities.csv", "dist/index.html", "dist/universe.html",
-             "dist/app.js", "dist/styles.css", "dist/table-tools.js",
+             "dist/app.js", "dist/tradebook.js", "dist/styles.css", "dist/table-tools.js",
              "Suyash_6TF_Complete_Analysis/05_Daily_Indicator_Data.csv")
     for filename in files:
         target = RUNTIME / filename
