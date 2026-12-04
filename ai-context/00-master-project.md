@@ -17,3 +17,5 @@ Use this map to locate the implementation:
 - `test_accounts.py` and `test_dashboard_integrity.py` cover account lifecycle, import safeguards, ledger replay, and review boundaries.
 
 Run `python3 -B -m unittest` and relevant workflow checks. Use temporary copies for destructive test cases. Document source files, calculations, session and date assumptions, and whether the change affects existing users or historical comparability. Never use previously discussed performance counts as evidence about the current database. If supplied with a research ZIP, inspect the actual files and reproduce the figures from the underlying rows.
+
+Before changing the UI or storage, read the [page and control inventory](07-page-and-control-inventory.md) and the [data and API reference](08-data-and-api-reference.md). Use them to identify every affected table, its exact columns, controls and data source.
