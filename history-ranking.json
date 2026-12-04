@@ -1,0 +1,608 @@
+{
+  "ranking_sessions": [
+    "2026-12-02",
+    "2026-12-03"
+  ],
+  "ranking": [
+    {
+      "rank": 1,
+      "symbol": "SILVERBEES",
+      "isin": "INF204KC1402",
+      "turnover": "5963091147.435"
+    },
+    {
+      "rank": 2,
+      "symbol": "GOLDBEES",
+      "isin": "INF204KB17I5",
+      "turnover": "3690243335.20"
+    },
+    {
+      "rank": 3,
+      "symbol": "LIQUIDBEES",
+      "isin": "INF732E01037",
+      "turnover": "3022480142.30"
+    },
+    {
+      "rank": 4,
+      "symbol": "NIFTYBEES",
+      "isin": "INF204KB14I2",
+      "turnover": "2132015043.70"
+    },
+    {
+      "rank": 5,
+      "symbol": "LIQUIDCASE",
+      "isin": "INF0R8F01034",
+      "turnover": "2056228410.31"
+    },
+    {
+      "rank": 6,
+      "symbol": "SBIDEFETF",
+      "isin": "INF200KB1CJ6",
+      "turnover": "1261040516.03"
+    },
+    {
+      "rank": 7,
+      "symbol": "TATSILV",
+      "isin": "INF277KA1984",
+      "turnover": "831722870.005"
+    },
+    {
+      "rank": 8,
+      "symbol": "GOLDIETF",
+      "isin": "INF109KC1NT3",
+      "turnover": "781978787.055"
+    },
+    {
+      "rank": 9,
+      "symbol": "TATAGOLD",
+      "isin": "INF277KA1976",
+      "turnover": "681348106.925"
+    },
+    {
+      "rank": 10,
+      "symbol": "SILVERIETF",
+      "isin": "INF109KC1Y56",
+      "turnover": "667830516.365"
+    },
+    {
+      "rank": 11,
+      "symbol": "LIQUID1",
+      "isin": "INF174KA1LV5",
+      "turnover": "606585929.245"
+    },
+    {
+      "rank": 12,
+      "symbol": "LIQUIDETF",
+      "isin": "INF740KA1EU7",
+      "turnover": "590070521.52"
+    },
+    {
+      "rank": 13,
+      "symbol": "HDFCSILVER",
+      "isin": "INF179KC1DI2",
+      "turnover": "563514629.58"
+    },
+    {
+      "rank": 14,
+      "symbol": "BANKBEES",
+      "isin": "INF204KB15I9",
+      "turnover": "487859882.665"
+    },
+    {
+      "rank": 15,
+      "symbol": "SBILIQETF",
+      "isin": "INF200KB1969",
+      "turnover": "480561745.625"
+    },
+    {
+      "rank": 16,
+      "symbol": "HDFCSML250",
+      "isin": "INF179KC1FB2",
+      "turnover": "473915464.82"
+    },
+    {
+      "rank": 17,
+      "symbol": "LIQUIDADD",
+      "isin": "INF740KA1UM0",
+      "turnover": "399137000.66"
+    },
+    {
+      "rank": 18,
+      "symbol": "SILVER",
+      "isin": "INF209KB19F6",
+      "turnover": "350406608.085"
+    },
+    {
+      "rank": 19,
+      "symbol": "SILVERADD",
+      "isin": "INF740KA1ZQ0",
+      "turnover": "344053848.68"
+    },
+    {
+      "rank": 20,
+      "symbol": "GOLD1",
+      "isin": "INF174KA1HJ8",
+      "turnover": "328133069.18"
+    },
+    {
+      "rank": 21,
+      "symbol": "LIQUIDPLUS",
+      "isin": "INF769K01MY5",
+      "turnover": "326602809.40"
+    },
+    {
+      "rank": 22,
+      "symbol": "ITBEES",
+      "isin": "INF204KB15V2",
+      "turnover": "321193774.01"
+    },
+    {
+      "rank": 23,
+      "symbol": "LIQUIDBETF",
+      "isin": "INF0QA701854",
+      "turnover": "320772502.455"
+    },
+    {
+      "rank": 24,
+      "symbol": "LIQUIDIETF",
+      "isin": "INF109KC1KT9",
+      "turnover": "309375900.29"
+    },
+    {
+      "rank": 25,
+      "symbol": "HDFCGOLD",
+      "isin": "INF179KC1981",
+      "turnover": "283969914.435"
+    },
+    {
+      "rank": 26,
+      "symbol": "SBINIFTY50",
+      "isin": "INF200KA1FS1",
+      "turnover": "278422892.515"
+    },
+    {
+      "rank": 27,
+      "symbol": "SBISILVER",
+      "isin": "INF200KB1217",
+      "turnover": "260618453.195"
+    },
+    {
+      "rank": 28,
+      "symbol": "SILVERCASE",
+      "isin": "INF0R8F01091",
+      "turnover": "239082560.455"
+    },
+    {
+      "rank": 29,
+      "symbol": "SBIGOLD",
+      "isin": "INF200KA16D8",
+      "turnover": "213066683.52"
+    },
+    {
+      "rank": 30,
+      "symbol": "MON100",
+      "isin": "INF247L01AP3",
+      "turnover": "212934868.05"
+    },
+    {
+      "rank": 31,
+      "symbol": "MODEFENCE",
+      "isin": "INF247L01DJ0",
+      "turnover": "203993056.515"
+    },
+    {
+      "rank": 32,
+      "symbol": "MAFANG",
+      "isin": "INF769K01HF4",
+      "turnover": "202981374.07"
+    },
+    {
+      "rank": 33,
+      "symbol": "SILVERAXIS",
+      "isin": "INF846K011K1",
+      "turnover": "197916358.045"
+    },
+    {
+      "rank": 34,
+      "symbol": "GOLDCASE",
+      "isin": "INF0R8F01042",
+      "turnover": "183027649.715"
+    },
+    {
+      "rank": 35,
+      "symbol": "PSUBNKBEES",
+      "isin": "INF204KB16I7",
+      "turnover": "177984940.945"
+    },
+    {
+      "rank": 36,
+      "symbol": "JUNIORBEES",
+      "isin": "INF732E01045",
+      "turnover": "176505780.69"
+    },
+    {
+      "rank": 37,
+      "symbol": "SBIBANKNIF",
+      "isin": "INF200KA1580",
+      "turnover": "174345218.475"
+    },
+    {
+      "rank": 38,
+      "symbol": "LIQUID",
+      "isin": "INF769K01KS1",
+      "turnover": "169725501.895"
+    },
+    {
+      "rank": 39,
+      "symbol": "GOLDETF",
+      "isin": "INF769K01JP9",
+      "turnover": "168448259.745"
+    },
+    {
+      "rank": 40,
+      "symbol": "NIFTYIETF",
+      "isin": "INF109K012R6",
+      "turnover": "156448204.10"
+    },
+    {
+      "rank": 41,
+      "symbol": "BANKBETA",
+      "isin": "INF789F1AUV1",
+      "turnover": "152596274.34"
+    },
+    {
+      "rank": 42,
+      "symbol": "MOCAPITAL",
+      "isin": "INF247L01EV3",
+      "turnover": "141999032.555"
+    },
+    {
+      "rank": 43,
+      "symbol": "MID150BEES",
+      "isin": "INF204KB1V68",
+      "turnover": "135153522.45"
+    },
+    {
+      "rank": 44,
+      "symbol": "SILVER1",
+      "isin": "INF174KA1ZD3",
+      "turnover": "129391716.96"
+    },
+    {
+      "rank": 45,
+      "symbol": "BANKIETF",
+      "isin": "INF109KC15I8",
+      "turnover": "127148238.93"
+    },
+    {
+      "rank": 46,
+      "symbol": "PVTBANKADD",
+      "isin": "INF740KA1TA7",
+      "turnover": "126922199.37"
+    },
+    {
+      "rank": 47,
+      "symbol": "CASHIETF",
+      "isin": "INF109K1A021",
+      "turnover": "121100168.04"
+    },
+    {
+      "rank": 48,
+      "symbol": "SILVERBETA",
+      "isin": "INF789F1AYK6",
+      "turnover": "99755811.72"
+    },
+    {
+      "rank": 49,
+      "symbol": "PHARMABEES",
+      "isin": "INF204KC1089",
+      "turnover": "92497626.01"
+    },
+    {
+      "rank": 50,
+      "symbol": "BANKNIFTY1",
+      "isin": "INF174KA1ZB7",
+      "turnover": "89530404.84"
+    },
+    {
+      "rank": 51,
+      "symbol": "GOLDAXIS",
+      "isin": "INF846K01W80",
+      "turnover": "81591353.855"
+    },
+    {
+      "rank": 52,
+      "symbol": "SILVERAG",
+      "isin": "INF769K01KG6",
+      "turnover": "78736747.06"
+    },
+    {
+      "rank": 53,
+      "symbol": "PVTBANIETF",
+      "isin": "INF109KC18U7",
+      "turnover": "74416557.735"
+    },
+    {
+      "rank": 54,
+      "symbol": "MIDCAPIETF",
+      "isin": "INF109KC11W8",
+      "turnover": "73639894.48"
+    },
+    {
+      "rank": 55,
+      "symbol": "HDFCBSE500",
+      "isin": "INF179KC1EZ4",
+      "turnover": "71851168.10"
+    },
+    {
+      "rank": 56,
+      "symbol": "FMCGIETF",
+      "isin": "INF109KC19V3",
+      "turnover": "69787900.97"
+    },
+    {
+      "rank": 57,
+      "symbol": "GOLDADD",
+      "isin": "INF740KA1ZP2",
+      "turnover": "68934340.15"
+    },
+    {
+      "rank": 58,
+      "symbol": "GROWWSLVR",
+      "isin": "INF666M01OF4",
+      "turnover": "67636495.325"
+    },
+    {
+      "rank": 59,
+      "symbol": "GROWWHOSPI",
+      "isin": "INF666M01OD9",
+      "turnover": "67562750.335"
+    },
+    {
+      "rank": 60,
+      "symbol": "ALPHA",
+      "isin": "INF174KA1IA5",
+      "turnover": "66805511.77"
+    },
+    {
+      "rank": 61,
+      "symbol": "TOP10ADD",
+      "isin": "INF740KA1UR9",
+      "turnover": "63449397.56"
+    },
+    {
+      "rank": 62,
+      "symbol": "ELIQUID",
+      "isin": "INF754K01VW2",
+      "turnover": "60742534.80"
+    },
+    {
+      "rank": 63,
+      "symbol": "MOREALTY",
+      "isin": "INF247L01CI4",
+      "turnover": "60405310.855"
+    },
+    {
+      "rank": 64,
+      "symbol": "NIFTYETF",
+      "isin": "INF769K01EG9",
+      "turnover": "59432016.255"
+    },
+    {
+      "rank": 65,
+      "symbol": "AONELIQUID",
+      "isin": "INF1J2R01056",
+      "turnover": "58775126.64"
+    },
+    {
+      "rank": 66,
+      "symbol": "CPSEETF",
+      "isin": "INF457M01133",
+      "turnover": "57049839.23"
+    },
+    {
+      "rank": 67,
+      "symbol": "EBANK10",
+      "isin": "INF754K01XH9",
+      "turnover": "54185554.795"
+    },
+    {
+      "rank": 68,
+      "symbol": "LTGILTBEES",
+      "isin": "INF204KB1882",
+      "turnover": "53699607.915"
+    },
+    {
+      "rank": 69,
+      "symbol": "ALPL30IETF",
+      "isin": "INF109KC17V7",
+      "turnover": "52748524.48"
+    },
+    {
+      "rank": 70,
+      "symbol": "ITBETA",
+      "isin": "INF789F1AZD8",
+      "turnover": "52034965.565"
+    },
+    {
+      "rank": 71,
+      "symbol": "MOSILVER",
+      "isin": "INF247L01FZ1",
+      "turnover": "50749772.91"
+    },
+    {
+      "rank": 72,
+      "symbol": "SENSEXADD",
+      "isin": "INF740KA1SZ6",
+      "turnover": "50575868.76"
+    },
+    {
+      "rank": 73,
+      "symbol": "HDFCNIFTY",
+      "isin": "INF179KC1965",
+      "turnover": "49100969.75"
+    },
+    {
+      "rank": 74,
+      "symbol": "LIQGRWBEES",
+      "isin": "INF204KC1FU1",
+      "turnover": "48954920.115"
+    },
+    {
+      "rank": 75,
+      "symbol": "BANKETF",
+      "isin": "INF769K01KR3",
+      "turnover": "47071684.03"
+    },
+    {
+      "rank": 76,
+      "symbol": "METALIETF",
+      "isin": "INF109KC19W1",
+      "turnover": "46595900.89"
+    },
+    {
+      "rank": 77,
+      "symbol": "MIDCAPETF",
+      "isin": "INF769K01IC9",
+      "turnover": "43596764.205"
+    },
+    {
+      "rank": 78,
+      "symbol": "SBIPSUBNK",
+      "isin": "INF200KB1712",
+      "turnover": "41027926.925"
+    },
+    {
+      "rank": 79,
+      "symbol": "PSUBNKIETF",
+      "isin": "INF109KC10S8",
+      "turnover": "40792227.145"
+    },
+    {
+      "rank": 80,
+      "symbol": "AUTOBEES",
+      "isin": "INF204KC1337",
+      "turnover": "40718421.62"
+    },
+    {
+      "rank": 81,
+      "symbol": "GROWWGOLD",
+      "isin": "INF666M01OE7",
+      "turnover": "40105807.64"
+    },
+    {
+      "rank": 82,
+      "symbol": "NEXT50IETF",
+      "isin": "INF109KC1NS5",
+      "turnover": "38083518.23"
+    },
+    {
+      "rank": 83,
+      "symbol": "SMALLCAP",
+      "isin": "INF769K01LC3",
+      "turnover": "37731718.745"
+    },
+    {
+      "rank": 84,
+      "symbol": "INSUREIETF",
+      "isin": "INF109K1A567",
+      "turnover": "37541227.26"
+    },
+    {
+      "rank": 85,
+      "symbol": "ABSLLIQUID",
+      "isin": "INF209KB18T9",
+      "turnover": "37525302.17"
+    },
+    {
+      "rank": 86,
+      "symbol": "PSUBANK",
+      "isin": "INF174KA1A86",
+      "turnover": "33659914.825"
+    },
+    {
+      "rank": 87,
+      "symbol": "GROWWRAIL",
+      "isin": "INF666M01JJ6",
+      "turnover": "32661368.075"
+    },
+    {
+      "rank": 88,
+      "symbol": "NIFTY1",
+      "isin": "INF174K014P6",
+      "turnover": "31352326.525"
+    },
+    {
+      "rank": 89,
+      "symbol": "BANKBETF",
+      "isin": "INF0QA701714",
+      "turnover": "29817241.795"
+    },
+    {
+      "rank": 90,
+      "symbol": "GOLDBETA",
+      "isin": "INF789F1AUX7",
+      "turnover": "29314083.70"
+    },
+    {
+      "rank": 91,
+      "symbol": "HDFCLIQUID",
+      "isin": "INF179KC1JG3",
+      "turnover": "28686585.815"
+    },
+    {
+      "rank": 92,
+      "symbol": "GROWWDEFNC",
+      "isin": "INF666M01IO8",
+      "turnover": "28112688.035"
+    },
+    {
+      "rank": 93,
+      "symbol": "ABSL10BANK",
+      "isin": "INF209KC1670",
+      "turnover": "27360490.83"
+    },
+    {
+      "rank": 94,
+      "symbol": "BANKPSU",
+      "isin": "INF769K01LZ4",
+      "turnover": "27266116.53"
+    },
+    {
+      "rank": 95,
+      "symbol": "MOM30IETF",
+      "isin": "INF109KC17C7",
+      "turnover": "27061914.035"
+    },
+    {
+      "rank": 96,
+      "symbol": "MONQ50",
+      "isin": "INF247L01AU3",
+      "turnover": "26330793.565"
+    },
+    {
+      "rank": 97,
+      "symbol": "GROWWLIQID",
+      "isin": "INF666M01IP5",
+      "turnover": "24682243.01"
+    },
+    {
+      "rank": 98,
+      "symbol": "QGOLDHALF",
+      "isin": "INF082J01408",
+      "turnover": "24566338.175"
+    },
+    {
+      "rank": 99,
+      "symbol": "ICICIB22",
+      "isin": "INF109KB15Y7",
+      "turnover": "23548760.81"
+    },
+    {
+      "rank": 100,
+      "symbol": "MASPTOP50",
+      "isin": "INF769K01HP3",
+      "turnover": "21592195.40"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Portfolio ledger · Suyash Trading Desk</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/ledger.js" defer></script>
+  <script src="/table-tools.js" defer></script>
+</head>
+<body>
+  <header class="site-header"><div class="bar"><a href="/" class="brand"><span>6TF</span> Suyash Trading Desk</a><nav aria-label="Main navigation"><a href="/">Overview</a><a href="/universe">ETF Universe</a><a href="/lag-review">Lag Review</a><a href="/history-backfill">History Backfill</a><a href="/ledger" aria-current="page">Ledger</a><a href="/account">Account</a></nav><span class="local">Local workspace</span></div></header>
+  <main>
+    <section class="intro"><div><h1>Portfolio ledger</h1><p id="portfolio-status"></p></div></section>
+    <section class="panel">
+      <div class="section-title"><h2 id="editor-title">Add a fill</h2><p>Record confirmed BUYs, SELLs, or holdings you already own. Each open lot uses one slot.</p></div>
+      <form id="editor" class="panel-form ledger-editor">
+        <div class="fields">
+          <label>Source<select name="origin"><option value="KITE">Kite fill</option><option value="EXISTING">Existing holding</option></select></label>
+          <label>Side<select name="side"><option>BUY</option><option>SELL</option></select></label>
+          <label>Slot<input name="slot_id" type="number" min="1" max="25" required></label>
+          <label>ETF<select name="symbol" required></select></label>
+          <label>Trade date<input name="fill_date" type="date" required></label>
+          <label>Quantity<input name="quantity" inputmode="decimal" required></label>
+          <label>Price per unit (₹)<input name="fill_price" inputmode="decimal" required></label>
+          <label>Charges (₹)<input name="charges" inputmode="decimal" value="0"></label>
+          <label>Trade reference<input name="trade_id" maxlength="80"></label>
+          <label>Notes<input name="notes" maxlength="500"></label>
+        </div>
+        <div class="action-row"><button type="submit" id="save-fill">Add fill</button>
+        <button type="button" id="cancel-edit" class="secondary-button" hidden>Cancel edit</button></div>
+      </form>
+      <p class="message inset" id="ledger-status" role="status" aria-live="polite"></p>
+    </section>
+    <section class="panel">
+      <div class="section-title"><h2>Fill history</h2></div>
+      <div class="scroll"><table data-filter-column="2" data-filter-label="Side"><thead><tr>
+        <th>Date</th><th>ETF</th><th>Side</th><th>Slot</th><th>Quantity</th><th>Price (₹)</th><th>Charges (₹)</th><th>Reference</th><th>Source</th><th>Notes</th><th>Actions</th>
+      </tr></thead><tbody id="ledger-rows"></tbody></table></div>
+    </section>
+    <section class="panel">
+      <div class="section-title"><h2>Ledger backup</h2><p>Restore replaces the current fills after validating the backup. Price history stays in the dashboard.</p>
+      </div>
+      <div class="panel-form upload-form upload-form-simple">
+        <label class="control">Restore ledger JSON<input id="restore-ledger" type="file" accept=".json"></label>
+        <button id="export-ledger" class="secondary-button" type="button">Download backup</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

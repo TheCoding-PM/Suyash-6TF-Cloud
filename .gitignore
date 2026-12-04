@@ -1,0 +1,7 @@
+.dashboard-data/
+__pycache__/
+.env
+*.sqlite3*
+*.pem
+*.key
+.cloudflared/

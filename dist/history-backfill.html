@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>History Backfill · Suyash Trading Desk</title>
+<link rel="stylesheet" href="/styles.css">
+<script src="/history-backfill.js" defer></script><script src="/table-tools.js" defer></script>
+</head>
+<body><header class="site-header"><div class="bar"><a href="/" class="brand"><span>6TF</span> Suyash Trading Desk</a>
+<nav aria-label="Main navigation"><a href="/">Overview</a><a href="/universe">ETF Universe</a><a href="/lag-review">Lag Review</a><a href="/history-backfill" aria-current="page">History Backfill</a><a href="/ledger">Ledger</a><a href="/account">Account</a></nav><span class="local">Local workspace</span></div></header>
+<main>
+<section class="intro"><div><h1>ETF history backfill</h1><p id="ranking-note">Loading saved ETF coverage…</p></div></section>
+<section class="metrics" aria-label="Coverage"><div><span>Year range covered</span><strong id="covered">—</strong></div><div><span>Partial history</span><strong id="partial">—</strong></div><div><span>Missing history</span><strong id="missing">—</strong></div></section>
+<section class="panel"><div class="section-title"><h2>Historical imports</h2><p id="window"></p><p>Range covered means recent data, a start near the requested date, and no gaps over seven calendar days.</p></div>
+<form id="backfill-form" class="panel-form upload-form upload-form-simple"><label class="control">Historical NSE CSVs<input id="history-files" type="file" accept=".csv" multiple required></label><button type="submit">Import CSVs</button></form>
+<p id="backfill-message" class="message inset" role="status"></p>
+<div class="scroll"><table data-filter-column="6" data-filter-label="Coverage"><thead><tr><th scope="col">Rank</th><th scope="col">ETF</th><th scope="col">Avg. traded value (₹)</th><th scope="col">Daily rows</th><th scope="col">First price</th><th scope="col">Latest price</th><th scope="col">Coverage</th><th scope="col">Last backfill attempt</th></tr></thead><tbody id="backfill-rows"></tbody></table></div>
+</section>
+</main></body></html>

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your account · Suyash Trading Desk</title><link rel="stylesheet" href="/styles.css"><script src="/auth.js" defer></script></head>
+<body><main class="auth-main"><section class="panel auth-panel">
+<div class="brand"><span>6TF</span> Suyash Trading Desk</div>
+<h1>Your account</h1>
+<p id="identity"></p>
+<form id="password-form" class="auth-form">
+<label class="control">Current password<input type="password" name="current" autocomplete="current-password" required></label>
+<label class="control">New password<input type="password" name="password" minlength="14" maxlength="128" autocomplete="new-password" required></label>
+<button type="submit">Change password</button></form>
+<div class="action-row account-actions"><a href="/">Dashboard</a><button class="secondary-button" id="logout" type="button">Sign out</button></div>
+<p id="auth-status" class="message" role="status"></p>
+</section></main></body></html>

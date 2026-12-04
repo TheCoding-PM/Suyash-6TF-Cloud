@@ -1,0 +1,68 @@
+{
+  "AUTOBEES": {
+    "hits": 40,
+    "buys": 40,
+    "median_days": 29,
+    "p75_days": 44
+  },
+  "BANKBEES": {
+    "hits": 48,
+    "buys": 48,
+    "median_days": 100,
+    "p75_days": 121
+  },
+  "EVINDIA": {
+    "hits": 43,
+    "buys": 44,
+    "median_days": 39,
+    "p75_days": 50
+  },
+  "GROWWHOSPI": {
+    "hits": 24,
+    "buys": 25,
+    "median_days": 20,
+    "p75_days": 37
+  },
+  "HEALTHY": {
+    "hits": 70,
+    "buys": 70,
+    "median_days": 65,
+    "p75_days": 98
+  },
+  "ITBEES": {
+    "hits": 21,
+    "buys": 21,
+    "median_days": 59,
+    "p75_days": 78
+  },
+  "MOCAPITAL": {
+    "hits": 46,
+    "buys": 46,
+    "median_days": 133,
+    "p75_days": 167
+  },
+  "MOREALTY": {
+    "hits": 55,
+    "buys": 55,
+    "median_days": 27,
+    "p75_days": 83
+  },
+  "PHARMABEES": {
+    "hits": 71,
+    "buys": 71,
+    "median_days": 48,
+    "p75_days": 73
+  },
+  "PSUBNKBEES": {
+    "hits": 35,
+    "buys": 35,
+    "median_days": 98,
+    "p75_days": 140
+  },
+  "PVTBANIETF": {
+    "hits": 38,
+    "buys": 38,
+    "median_days": 101,
+    "p75_days": 124
+  }
+}
